@@ -1,0 +1,23 @@
+resources:
+- deployment.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: payments-api-env
+  literals:
+    - OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory
+    - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    - Kestrel__Endpoints__http__Url=http://*:5085
+    - Authentication__IdentityServer__Authority=http://identityserver:5010
+    - Authentication__Keycloak__Realm=CinemaRealm
+    - KEYCLOAK_HTTP=http://keycloak:8080
+    - services__keycloak__http__0=http://keycloak:8080
+    - ASPNETCORE_URLS=http://+:8080;
+
+secretGenerator:
+- name: payments-api-param-secrets
+  envs:
+  - .payments-api.param.secrets

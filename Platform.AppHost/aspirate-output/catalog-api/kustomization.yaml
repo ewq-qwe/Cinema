@@ -1,0 +1,37 @@
+resources:
+- deployment.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: catalog-api-env
+  literals:
+    - OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory
+    - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    - Kestrel__Endpoints__grpc__Url=http://*:5025
+    - Kestrel__Endpoints__http__Url=http://*:5024
+    - Authentication__IdentityServer__Authority=http://identityserver:5010
+    - Authentication__Keycloak__Realm=CinemaRealm
+    - KEYCLOAK_HTTP=http://keycloak:8080
+    - services__keycloak__http__0=http://keycloak:8080
+    - CATALOGDB_HOST=sql
+    - CATALOGDB_PORT=1433
+    - CATALOGDB_USERNAME=sa
+    - CATALOGDB_JDBCCONNECTIONSTRING=jdbc:sqlserver://sql:1433;databaseName=CinemaCatalog;trustServerCertificate=true
+    - CATALOGDB_DATABASENAME=CinemaCatalog
+    - REDIS_HOST=redis
+    - REDIS_PORT=6379
+    - MESSAGING_HOST=messaging
+    - MESSAGING_PORT=5672
+    - MESSAGING_USERNAME=guest
+    - ASPNETCORE_URLS=http://+:8080;
+
+secretGenerator:
+- name: catalog-api-param-secrets
+  envs:
+  - .catalog-api.param.secrets
+- name: catalog-api-secrets
+  envs:
+  - .catalog-api.secrets

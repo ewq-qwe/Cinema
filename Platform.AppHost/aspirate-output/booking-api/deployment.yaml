@@ -1,0 +1,37 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-api
+  labels:
+    app: booking-api
+spec:
+  minReadySeconds: 60
+  replicas: 1
+  selector:
+    matchLabels:
+      app: booking-api
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: booking-api
+    spec:
+      containers:
+      - name: booking-api
+        image: localhost:5001/booking-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: grpc
+          containerPort: 5094
+        - name: http
+          containerPort: 5093
+        envFrom:
+        - secretRef:
+            name: booking-api-param-secrets
+        - configMapRef:
+            name: booking-api-env
+        - secretRef:
+            name: booking-api-secrets
+      terminationGracePeriodSeconds: 180

@@ -14,6 +14,9 @@
   <!-- Лаб. 08: SQL-міграції схеми після Лаб. 01 (застосовує Migrations/SchemaMigrator під час старту) -->
   <ItemGroup>
     <EmbeddedResource Include="Migrations\*.sql" LogicalName="Booking.Dal.Migrations.%(Filename)%(Extension)" />
+    <!-- Лаб. 10: початкова схема з db/p1 (Лаб. 01) — для середовищ без AppHost (Kubernetes): SchemaMigrator.EnsureDatabaseAsync -->
+    <EmbeddedResource Include="..\..\..\db\p1\schema.sql;..\..\..\db\p1\procedures.sql;..\..\..\db\p1\seed.sql;..\..\..\db\p1\security.sql"
+                      LogicalName="Booking.Dal.Bootstrap.%(Filename)%(Extension)" Link="Bootstrap\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <PropertyGroup>

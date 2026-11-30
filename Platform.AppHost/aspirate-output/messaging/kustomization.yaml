@@ -1,0 +1,16 @@
+resources:
+- statefulset.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: messaging-env
+  literals:
+    - RABBITMQ_DEFAULT_USER=guest
+
+secretGenerator:
+- name: messaging-param-secrets
+  envs:
+  - .messaging.param.secrets

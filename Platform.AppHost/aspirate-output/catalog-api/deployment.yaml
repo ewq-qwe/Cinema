@@ -1,0 +1,37 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-api
+  labels:
+    app: catalog-api
+spec:
+  minReadySeconds: 60
+  replicas: 1
+  selector:
+    matchLabels:
+      app: catalog-api
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: catalog-api
+    spec:
+      containers:
+      - name: catalog-api
+        image: localhost:5001/catalog-api:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: grpc
+          containerPort: 5025
+        - name: http
+          containerPort: 5024
+        envFrom:
+        - secretRef:
+            name: catalog-api-param-secrets
+        - configMapRef:
+            name: catalog-api-env
+        - secretRef:
+            name: catalog-api-secrets
+      terminationGracePeriodSeconds: 180

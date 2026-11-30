@@ -8,7 +8,8 @@
 * **Лаб. 06** — gRPC між Aggregator і сервісами, дворівневий кеш (IMemoryCache + Redis), кеш агрегованих відповідей, метрики кешу: розділ «Лаб. 06».
 * **Лаб. 07** — resilience-політики Polly за критичністю сервісів, retry gRPC-каналу, бізнес-метрики, liveness / readiness health checks (SQL Server, MongoDB, Redis, gRPC Health Protocol): розділ «Лаб. 07».
 * **Лаб. 08** — подієва архітектура на RabbitMQ: Каталог публікує integration events через transactional outbox, Бронювання й Відгуки оновлюють копії даних (політика дублювання з Лаб. 01); ідемпотентні споживачі, повтори, DLQ, трасування через брокер: розділ «Лаб. 08».
-* **Лаб. 09** — аутентифікація та авторизація трьома способами: власний Auth Service (ASP.NET Identity + JWT, refresh rotation), Duende IdentityServer (Authorization Code + PKCE, Client Credentials), Keycloak з realm як кодом (Pulumi) і permission-based авторизацією [RequirePermission] на кожному ендпоінті: розділ «Лаб. 09» в кінці файлу.
+* **Лаб. 09** — аутентифікація та авторизація трьома способами: власний Auth Service (ASP.NET Identity + JWT, refresh rotation), Duende IdentityServer (Authorization Code + PKCE, Client Credentials), Keycloak з realm як кодом (Pulumi) і permission-based авторизацією [RequirePermission] на кожному ендпоінті: розділ «Лаб. 09».
+* **Лаб. 10** — розгортання в Kubernetes (Docker Desktop) двома способами: уся платформа через Aspir8 (`aspirate generate / apply`, `Platform.AppHost/aspirate-output`) і вручну — багатоетапні Dockerfile та власні маніфести Deployment / Service для gateway, catalog-api, auth-api (`deploy/k8s`), проби з Лаб. 07, ConfigMap і Secret, service discovery через DNS Kubernetes: розділ «Лаб. 10» в кінці файлу.
 
 **Домен.** Кінотеатр «Кадр» (вигаданий, 2 зали) продає квитки онлайн. Глядачі дивляться афішу, бронюють і оплачують місця на сеанс, а після перегляду пишуть відгуки й обговорюють фільми. Адміністратор веде каталог фільмів і розклад.
 
@@ -44,14 +45,17 @@ db/
 scripts/deploy.ps1         розгортання всіх трьох БД однією командою
 Platform.slnx              одне рішення на всю платформу
 Platform.AppHost/          оркестрація .NET Aspire (AppHost.cs): SQL Server, MongoDB, Redis і RabbitMQ з томами, сервіси, Aggregator, Gateway
+                           Лаб. 10: aspirate.json, manifest.json, aspirate-output/ (kustomize-маніфести Aspir8, без секретів),
+                           aspirate-manifest.ps1 і aspirate-sanitize.ps1 (підготовка маніфесту й винесення паролів у Secret)
+deploy/k8s/                Лаб. 10: власні маніфести — Deployment + Service для gateway, catalog-api, auth-api, інфраструктура, ConfigMap (README.md — Secrets і демонстрації)
 Platform.ServiceDefaults/  спільні налаштування (Лаб. 05): Serilog, OpenTelemetry, CorrelationId, health checks, service discovery
 Platform.EventBus/         шина подій (Лаб. 08): RabbitMQ — підключення, топологія, publisher, базовий consumer, контракти подій (+ Platform.EventBus.Tests)
 Platform.IdentityServer/   Duende IdentityServer (Лаб. 09): Config.cs (clients, scopes, resources), Quickstart UI, міграції трьох контекстів
-Platform.ApiGateway/       API Gateway на YARP — єдина точка входу (http://localhost:5000); Лаб. 09: валідація JWT до проксіювання, X-User-Id
+Platform.ApiGateway/       API Gateway на YARP — єдина точка входу (http://localhost:5000); Лаб. 09: валідація JWT до проксіювання, X-User-Id; Лаб. 10: Dockerfile
 Platform.Aggregator/       Aggregator Pattern: gRPC-клієнти трьох сервісів, кеш агрегатів у Redis, Resilience/ (Polly), HealthChecks/, Metrics/ (+ Platform.Aggregator.Tests)
 Services/Booking/          мікросервіс «Бронювання» (Проєкт №1, Лаб. 02): Booking.Api (+ Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/) · Booking.Bll · Booking.Dal (+ Migrations/) · Booking.Domain · Booking.Tests
 Services/Catalog/          мікросервіс «Каталог» (Проєкт №2, Лаб. 03): Catalog.Api (+ Dockerfile, Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/) · Catalog.Bll (+ Caching/, IntegrationEvents/) · Catalog.Dal (+ IntegrationEventLog/) · Catalog.Domain · Catalog.Tests
-Services/Auth/             Auth Service (Лаб. 09): Auth.Api (ASP.NET Identity + JWT, Migrations/) · Auth.Tests
+Services/Auth/             Auth Service (Лаб. 09): Auth.Api (ASP.NET Identity + JWT, Migrations/, Лаб. 10: Dockerfile) · Auth.Tests
 Services/Payments/         демо-сервіс платежів (Лаб. 09): Payments.Api — permission-based авторизація, доступ лише admin
 Services/Reviews/          мікросервіс «Відгуки» (Проєкт №3, Лаб. 04): Reviews.Domain · Reviews.Application (+ Common/Caching/) · Reviews.Infrastructure · Reviews.WebApi (+ Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/) · Reviews.Tests
 infra/keycloak/            Pulumi-проєкт (Лаб. 09): realm CinemaRealm, resource servers зі scopes, ролі, clients, тестові користувачі
@@ -1627,3 +1631,117 @@ pulumi destroy      # прибрати після демонстрації
 Quickstart UI IdentityServer — сторінка входу Authorization Code Flow:
 
 ![Логін IdentityServer](docs/screenshots/lab09-identityserver-login.jpg)
+
+## Лаб. 10 — розгортання в Kubernetes: Aspir8 (aspirate) і ручні маніфести
+
+Платформа з Лаб. 05–09 розгорнута в локальному кластері Docker Desktop (`docker-desktop`, kubeadm, Kubernetes 1.36) двома способами.
+
+| Компонент | Де | Що зроблено |
+|---|---|---|
+| Aspir8 Deployment | `Platform.AppHost/aspirate-output` | уся платформа з моделі AppHost: 8 Deployment (gateway, aggregator, catalog-api, booking-api, reviews-api, auth-api, payments-api, identityserver) і 6 StatefulSet (sql, identityserver-sql, mongo, redis, messaging, keycloak) з PVC |
+| Manual Deployment | `deploy/k8s`, Dockerfile | багатоетапні Dockerfile і власні Deployment + Service для **gateway**, **catalog-api** та **auth-api** (видає JWT), інфраструктура SQL Server / Redis / RabbitMQ |
+| Configuration Management | ConfigMap + Secret | відкриті налаштування — ConfigMap; рядки підключення, паролі й ключ підпису JWT (Лаб. 09) — лише Secret, у репозиторії їх немає |
+| Networking | Service `ClusterIP` | Gateway звертається до `http://catalog-api` / `http://auth-api`, DNS Kubernetes перетворює ім'я на адресу Service |
+
+### Частина 1. Aspir8
+
+```powershell
+dotnet tool install -g aspirate          # aspirate 9.1 зібраний під .NET 9; на машині лише .NET 10 → $env:DOTNET_ROLL_FORWARD = "Major"
+kubectl config use-context docker-desktop
+docker run -d --name cinema-registry -p 5001:5000 registry:2   # локальний реєстр для образів, які збирає aspirate
+cd Platform.AppHost
+aspirate init --container-registry localhost:5001 --container-image-tag latest   # → aspirate.json
+./aspirate-manifest.ps1                                                       # → manifest.json (див. нижче)
+aspirate generate --aspire-manifest manifest.json --image-pull-policy IfNotPresent --output-format kustomize --include-dashboard false
+./aspirate-sanitize.ps1
+aspirate apply                           # або: kubectl apply -k ./aspirate-output
+kubectl get pods,services
+kubectl port-forward service/gateway 8080:8080
+```
+
+Значення параметрів AppHost (`sql-password`, `jwt-secret`, `redis-password`, ...) aspirate запитує під час `generate` (або `--parameter name=value`) і зберігає зашифрованими паролем у `aspirate-state.json`. Цей файл, як і згенеровані `.*.secrets`, у `.gitignore`.
+
+Що довелося виправити, щоб усі 14 подів були Running:
+
+| Проблема | Рішення |
+|---|---|
+| aspirate кладе паролі й URI з паролями (`REDIS_PASSWORD`, `MESSAGING_URI`, ключ JWT) у `configMapGenerator.literals` — відкритим текстом у `kustomization.yaml` | `aspirate-sanitize.ps1` переносить такі ключі в `.<ресурс>.param.secrets` (поза git), додає `secretGenerator` і `envFrom.secretRef` у Deployment / StatefulSet |
+| Aspire 13 описує пароль в URI-рядках підключення ресурсом `annotated.string` (`{messaging-password-uri-encoded.value}`); aspirate 9.1 його не знає і лишає плейсхолдер у `ConnectionStrings__messaging` → `ACCESS_REFUSED` у RabbitMQ / MongoDB | `aspirate-manifest.ps1` генерує маніфест і підставляє посилання на сам параметр (паролі генеруються без спецсимволів — URI-кодування їх не змінює) |
+| endpoint `https` кожного проєкту має той самий `targetPort`, що й `http` → `duplicate containerPort` | sanitize прибирає дублікати портів у Deployment і Service |
+| у publish-режимі Keycloak стартує командою `start` (production) і без TLS-сертифіката падає | AppHost у publish-режимі додає `KC_HTTP_ENABLED=true`, `KC_HOSTNAME_STRICT=false` |
+| бази Бронювання в кластері немає (у Лаб. 02 її створював скрипт AppHost) | `SchemaMigrator.EnsureDatabaseAsync` створює `CinemaBooking` зі скриптів `db/p1` (вбудовані ресурси Booking.Dal) |
+
+Результат — [`docs/screenshots/lab10-aspirate-cluster.log`](docs/screenshots/lab10-aspirate-cluster.log): усі поди Running, `POST /auth/login` → 200, `GET /api/movies` без токена → 401, з токеном → 200 через Gateway → `http://catalog-api:5024`. Після перевірки — `aspirate destroy`.
+
+### Частина 2. Ручне розгортання
+
+Покрокова інструкція (образи, Secrets, порядок `kubectl apply`, демонстрації) — [`deploy/k8s/README.md`](deploy/k8s/README.md).
+
+* **Dockerfile** (`Services/Catalog/Catalog.Api`, `Platform.ApiGateway`, `Services/Auth/Auth.Api`) — три етапи: `sdk:10.0` → `publish` → `aspnet:10.0`. Спершу копіюються лише `.csproj`, `Directory.Build.props`, `global.json` і виконується `dotnet restore` — цей шар кешується. Фінальний образ працює від `$APP_UID` (не root) і слухає 8080 (catalog-api ще 8081 для gRPC, HTTP/2).
+* **Deployment** — `replicas: 2` (gateway, catalog-api), `imagePullPolicy: IfNotPresent`. Проби взято з Лаб. 07:
+  * `startupProbe` і `livenessProbe` — `/health/live`, збій → перезапуск контейнера;
+  * `readinessProbe` — `/health/ready` (SQL Server, Redis), збій → под виключається з Service.
+
+  Обидва endpoints зареєстровані в усіх середовищах, не лише в Development.
+* **Service** — `ClusterIP`, `port 80 → targetPort 8080`; ім'я Service — DNS-ім'я.
+
+### Частина 3. ConfigMap і Secret
+
+* `configmap.yaml`:
+  * `gateway-config` — `services__catalog-api__http__0 = http://catalog-api`, `services__auth-api__http__0 = http://auth-api`. Це той самий формат, у якому Aspire передавав адреси для service discovery, тому код Gateway не змінювався;
+  * `catalog-config`, `auth-config` — оточення, міграції / seed, issuer і audience JWT.
+* Secrets створюються командою `kubectl create secret generic` зі змінних оточення: `catalog-secrets` (`ConnectionStrings__CatalogDb`, Redis, RabbitMQ, ключ JWT), `gateway-secrets` (ключ JWT), `auth-secrets`, `infra-secrets`. Підключення — `envFrom: configMapRef + secretRef`.
+* Дані Secret лише закодовані Base64: `kubectl get secret gateway-secrets -o yaml` → значення декодується без жодного ключа. У production — шифрування etcd і Vault / Azure Key Vault.
+
+### Aspir8 vs власні маніфести
+
+| | aspirate-output | deploy/k8s |
+|---|---|---|
+| Об'єм роботи | усе з AppHost однією командою, 14 ресурсів | кожен ресурс описано вручну |
+| Бази, брокер, кеш | StatefulSet + `volumeClaimTemplates` | Deployment; SQL Server — PVC, Redis / RabbitMQ — emptyDir |
+| Проби | немає (aspirate не переносить `WithHttpHealthCheck`) | startup / liveness / readiness з Лаб. 07 |
+| Ресурси (requests / limits) | немає | задані |
+| Порти | порти Kestrel з AppHost (`http://*:5024`), Service на тих самих портах | стандартний 8080, Service 80 → 8080 |
+| Секрети | `secretGenerator` з файлів `.*.secrets`, які aspirate розшифровує під час `apply`; паролі параметрів — у ConfigMap (потрібен sanitize) | лише `kubectl create secret`, у YAML нічого секретного |
+| Образи | `dotnet publish /t:PublishContainer` → локальний реєстр `localhost:5001` | власні Dockerfile, локальні образи `:v1` |
+
+### Перевірка й демонстрації
+
+[`docs/screenshots/lab10-manual-k8s.log`](docs/screenshots/lab10-manual-k8s.log):
+* `kubectl get pods,services` — 2 репліки gateway / catalog-api, Service `ClusterIP`;
+* `getent hosts catalog-api` з пода Gateway → `catalog-api.default.svc.cluster.local`;
+* через `kubectl port-forward service/gateway 8080:80`: `/auth/login` → JWT, `/api/movies` → 200 (6 фільмів сідінгу);
+* `kubectl delete pod` → Deployment одразу створює новий под;
+* `kubectl scale deploy/sql --replicas=0` → поди catalog-api лишаються `Running`, але `0/1`, `endpoints` порожні, `RESTARTS` не зростає (readiness, а не liveness); після `--replicas=1` знову Ready;
+* `kubectl patch configmap gateway-config` → змінна в контейнері з'являється лише після `kubectl rollout restart deploy/gateway`;
+* Secret декодується з Base64 (у звіті значення замасковано).
+
+Маршрут: в інструкції `/api/products`; у домені кінотеатру це `/api/movies` (Лаб. 05, маршрут `catalog-movies`).
+
+### Знімки екрана (Лаб. 10)
+
+Вивід команд з логів вище, відрендерений у зображення.
+
+`kubectl get pods,services,statefulsets` після `aspirate apply`:
+
+![aspirate apply](docs/screenshots/lab10-aspirate-pods-services.jpg)
+
+Gateway → catalog-api через port-forward (Aspir8):
+
+![port-forward Aspir8](docs/screenshots/lab10-aspirate-port-forward.jpg)
+
+Ручне розгортання — `kubectl get pods,services` і проби в `kubectl describe pod`:
+
+![ручне розгортання](docs/screenshots/lab10-manual-pods-services.jpg)
+
+`/api/movies` через port-forward і DNS Kubernetes:
+
+![port-forward ручне](docs/screenshots/lab10-manual-port-forward.jpg)
+
+Відновлення пода та readiness при недоступній базі:
+
+![відновлення і readiness](docs/screenshots/lab10-pod-recovery-readiness.jpg)
+
+ConfigMap + rollout restart, Secret у Base64:
+
+![ConfigMap і Secret](docs/screenshots/lab10-configmap-secret.jpg)

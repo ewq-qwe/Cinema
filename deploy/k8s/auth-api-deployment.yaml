@@ -1,0 +1,39 @@
+# Лаб. 10: auth-api (Лаб. 09) — видає JWT; без токена Gateway відповідає 401 на /api/**. Власний образ Services/Auth/Auth.Api/Dockerfile.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-api
+  labels: { app: auth-api, part-of: cinema }
+spec:
+  replicas: 1                                  # міграції IdentityDb виконуються під час старту — одна репліка
+  selector:
+    matchLabels: { app: auth-api }
+  template:
+    metadata:
+      labels: { app: auth-api, part-of: cinema }
+    spec:
+      containers:
+      - name: auth-api
+        image: auth-api:v1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - name: http
+          containerPort: 8080
+        envFrom:
+        - configMapRef:
+            name: auth-config
+        - secretRef:
+            name: auth-secrets
+        startupProbe:
+          httpGet: { path: /health/live, port: 8080 }
+          periodSeconds: 5
+          failureThreshold: 30
+        livenessProbe:
+          httpGet: { path: /health/live, port: 8080 }
+          periodSeconds: 10
+        readinessProbe:
+          httpGet: { path: /health/ready, port: 8080 }
+          periodSeconds: 10
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { memory: 384Mi }

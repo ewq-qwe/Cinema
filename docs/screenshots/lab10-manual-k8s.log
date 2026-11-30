@@ -1,0 +1,118 @@
+### kubectl config current-context
+docker-desktop
+
+### kubectl get pods,services -o wide
+NAME                               READY   STATUS    RESTARTS   AGE     IP          NODE             NOMINATED NODE   READINESS GATES
+pod/auth-api-585c69684b-qx6bk      1/1     Running   0          25s     10.1.0.55   docker-desktop   <none>           <none>
+pod/catalog-api-6545c96c88-r5smt   1/1     Running   0          25s     10.1.0.54   docker-desktop   <none>           <none>
+pod/catalog-api-6545c96c88-spztm   1/1     Running   0          14s     10.1.0.56   docker-desktop   <none>           <none>
+pod/gateway-68bdb78db6-8ljgf       1/1     Running   0          113s    10.1.0.51   docker-desktop   <none>           <none>
+pod/gateway-68bdb78db6-n77lq       1/1     Running   0          100s    10.1.0.52   docker-desktop   <none>           <none>
+pod/rabbitmq-6b89f44b94-82z79      1/1     Running   0          8m29s   10.1.0.41   docker-desktop   <none>           <none>
+pod/redis-558bfcc998-hlwqf         1/1     Running   0          8m29s   10.1.0.40   docker-desktop   <none>           <none>
+pod/sql-f7cd99d8d-sk55k            1/1     Running   0          48s     10.1.0.53   docker-desktop   <none>           <none>
+
+NAME                  TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)              AGE     SELECTOR
+service/auth-api      ClusterIP   10.109.241.101   <none>        80/TCP               8m4s    app=auth-api
+service/catalog-api   ClusterIP   10.103.57.65     <none>        80/TCP,81/TCP        8m4s    app=catalog-api
+service/gateway       ClusterIP   10.97.39.112     <none>        80/TCP               8m3s    app=gateway
+service/kubernetes    ClusterIP   10.96.0.1        <none>        443/TCP              47m     <none>
+service/rabbitmq      ClusterIP   10.104.103.74    <none>        5672/TCP,15672/TCP   8m29s   app=rabbitmq
+service/redis         ClusterIP   10.107.58.251    <none>        6379/TCP             8m29s   app=redis
+service/sql           ClusterIP   10.108.85.117    <none>        1433/TCP             8m29s   app=sql
+
+### kubectl get deploy
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+auth-api      1/1     1            1           8m4s
+catalog-api   2/2     2            2           8m4s
+gateway       2/2     2            2           8m3s
+rabbitmq      1/1     1            1           8m29s
+redis         1/1     1            1           8m29s
+sql           1/1     1            1           48s
+
+### kubectl describe pod -l app=catalog-api (проби, envFrom)
+Image:          catalog-api:v1
+Ready:          True
+Restart Count:  0
+Liveness:   http-get http://:8080/health/live delay=0s timeout=1s period=10s #success=1 #failure=3
+Readiness:  http-get http://:8080/health/ready delay=0s timeout=1s period=10s #success=1 #failure=2
+Startup:    http-get http://:8080/health/live delay=0s timeout=1s period=5s #success=1 #failure=30
+catalog-config   ConfigMap  Optional: false
+catalog-secrets  Secret     Optional: false
+/var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-x6flh (ro)
+ConfigMapName:           kube-root-ca.crt
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+Image:          catalog-api:v1
+Ready:          True
+Restart Count:  0
+
+### kubectl port-forward service/gateway 8080:80 → Gateway → http://catalog-api (DNS Kubernetes)
+POST /auth/login (admin@cinema.local) -> 200, accessToken: 429 символів
+GET /api/movies без токена -> 401
+GET /api/movies?pageSize=3 з Bearer -> 200; totalCount=6; перші: Карпатський експрес | Кіт на ім'я Борщ | Мандрівка до зірок
+
+### kubectl logs deploy/gateway (YARP → catalog-api)
+{"@t":"2026-11-30T20:40:48.3322518Z","@mt":"Proxying to {targetUrl} {version} {versionPolicy} {isStreaming}","@tr":"e7c7e83fc48698de9deb65257b5a0df3","@sp":"473f0e9f3a4fbaae","targetUrl":"http://catalog-api/api/movies?pageSize=3","version":"HTTP/2","versionPol
+{"@t":"2026-11-30T20:40:48.9958108Z","@mt":"Gateway: {Method:l} {Path:l}{Query:l} -> route {Route:l} / cluster {Cluster:l} ({Destination:l}): {StatusCode} in {ElapsedMs:0} ms, {ResponseBytes} bytes","@r":["GET","/api/movies","?pageSize=3","catalog-movies","cat
+
+### nslookup catalog-api з пода Gateway (getent hosts)
+10.103.57.65    catalog-api.default.svc.cluster.local
+
+### Відновлення: kubectl delete pod catalog-api-6545c96c88-r5smt
+pod "catalog-api-6545c96c88-r5smt" deleted from default namespace
+-- через 2 с:
+NAME                           READY   STATUS    RESTARTS   AGE
+catalog-api-6545c96c88-j44dd   0/1     Running   0          2s
+catalog-api-6545c96c88-spztm   1/1     Running   0          24s
+-- після rollout status:
+NAME                           READY   STATUS    RESTARTS   AGE
+catalog-api-6545c96c88-j44dd   1/1     Running   0          11s
+catalog-api-6545c96c88-spztm   1/1     Running   0          33s
+
+### Readiness: kubectl scale deploy/sql --replicas=0 (поди Running, але 0/1 і без трафіку; RESTARTS не зростає)
+NAME                           READY   STATUS    RESTARTS   AGE
+catalog-api-6545c96c88-j44dd   0/1     Running   0          67s
+catalog-api-6545c96c88-spztm   0/1     Running   0          89s
+-- kubectl get endpoints catalog-api:
+NAME          ENDPOINTS   AGE
+catalog-api               9m20s
+-- події Unhealthy:
+10s         Warning   Unhealthy   pod/auth-api-585c69684b-qx6bk      Readiness probe failed: Get "http://10.1.0.55:8080/health/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+7s          Warning   Unhealthy   pod/catalog-api-6545c96c88-spztm   Readiness probe failed: Get "http://10.1.0.56:8080/health/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+5s          Warning   Unhealthy   pod/catalog-api-6545c96c88-j44dd   Readiness probe failed: Get "http://10.1.0.57:8080/health/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+
+### kubectl scale deploy/sql --replicas=1 → поди знову Ready
+NAME                           READY   STATUS    RESTARTS   AGE
+catalog-api-6545c96c88-j44dd   1/1     Running   0          102s
+catalog-api-6545c96c88-spztm   1/1     Running   0          2m4s
+NAME          ENDPOINTS                                                  AGE
+catalog-api   10.1.0.56:8080,10.1.0.57:8080,10.1.0.56:8081 + 1 more...   9m54s
+
+### ConfigMap: kubectl patch configmap gateway-config (Logging__LogLevel__Yarp=Warning)
+контейнер до зміни: printenv Logging__LogLevel__Yarp → (не задано)
+ConfigMap після patch: Logging__LogLevel__Yarp=Warning
+контейнер після patch, без перезапуску: (не задано)  (змінні оточення з envFrom читаються лише під час старту контейнера)
+контейнер після kubectl rollout restart deploy/gateway: Warning
+(після демонстрації ключ прибрано з ConfigMap і зроблено rollout restart)
+
+### Secret: kubectl get secret gateway-secrets -o yaml (значення замасковано у звіті)
+data.Authentication__AuthService__SecretKey: <Base64, 64 символів — у звіт не виводиться>
+[Convert]::FromBase64String(...) → відкритий текст ключа, 48 символів (без жодного ключа розшифрування) — будь-хто з правом get secret бачить значення
+Висновок: Secret лише кодує; у production — шифрування etcd (EncryptionConfiguration) і зовнішнє сховище (Vault / Azure Key Vault)
+
+### Повторна перевірка після всіх демонстрацій
+POST /auth/login (admin@cinema.local) -> 200, accessToken: 429 символів
+GET /api/movies без токена -> 401
+GET /api/movies?pageSize=3 з Bearer -> 200; totalCount=6; перші: Карпатський експрес | Кіт на ім'я Борщ | Мандрівка до зірок
+
+### kubectl get pods (фінальний стан)
+NAME                           READY   STATUS    RESTARTS   AGE
+auth-api-585c69684b-qx6bk      1/1     Running   0          3m17s
+catalog-api-6545c96c88-j44dd   1/1     Running   0          2m44s
+catalog-api-6545c96c88-spztm   1/1     Running   0          3m6s
+gateway-f5cdf8949-c9dtb        1/1     Running   0          18s
+gateway-f5cdf8949-wv7z2        1/1     Running   0          30s
+rabbitmq-6b89f44b94-82z79      1/1     Running   0          11m
+redis-558bfcc998-hlwqf         1/1     Running   0          11m
+sql-f7cd99d8d-2qk7q            1/1     Running   0          96s
+

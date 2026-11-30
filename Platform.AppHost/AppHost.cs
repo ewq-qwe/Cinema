@@ -72,6 +72,11 @@ var identityServer = builder.AddProject<Projects.Platform_IdentityServer>("ident
 // Адміністратор admin / параметр keycloak-password (генерує Aspire); realm описує Pulumi-проєкт infra/keycloak.
 var keycloak = builder.AddKeycloak("keycloak", 8080)
                       .WithDataVolume("cinema-keycloak-data");
+// Лаб. 10: у publish-режимі (маніфест для Aspir8 / Kubernetes) Aspire запускає Keycloak командою `start` (production),
+// яка без сертифіката TLS не стартує. TLS у локальному кластері не налаштований — дозволяємо HTTP всередині кластера.
+if (builder.ExecutionContext.IsPublishMode)
+    keycloak.WithEnvironment("KC_HTTP_ENABLED", "true")
+            .WithEnvironment("KC_HOSTNAME_STRICT", "false");
 
 // WaitFor(sql), а не WaitFor(identityDb): базу (якщо її ще немає) створюють EF-міграції Auth Service під час старту —
 // на томі, створеному в попередніх лабах, Aspire не завжди встигає створити нову базу, і health check IdentityDb блокував би старт

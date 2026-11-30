@@ -1,0 +1,43 @@
+# Лаб. 10: catalog-api — власний образ (Services/Catalog/Catalog.Api/Dockerfile), 2 репліки, проби з health checks Лаб. 07.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-api
+  labels: { app: catalog-api, part-of: cinema }
+spec:
+  replicas: 2                                  # Deployment завжди тримає 2 поди; видалений под одразу замінюється новим
+  selector:
+    matchLabels: { app: catalog-api }
+  template:
+    metadata:
+      labels: { app: catalog-api, part-of: cinema }
+    spec:
+      containers:
+      - name: catalog-api
+        image: catalog-api:v1
+        imagePullPolicy: IfNotPresent          # локальний образ Docker Desktop, без зовнішнього реєстру
+        ports:
+        - name: http
+          containerPort: 8080                  # REST + /health/*
+        - name: grpc
+          containerPort: 8081                  # gRPC (h2c) для Aggregator
+        envFrom:
+        - configMapRef:
+            name: catalog-config               # відкриті налаштування (configmap.yaml)
+        - secretRef:
+            name: catalog-secrets              # рядки підключення й ключ JWT (kubectl create secret, README.md)
+        startupProbe:                          # перший старт довший: EF-міграції й сідінг каталогу
+          httpGet: { path: /health/live, port: 8080 }
+          periodSeconds: 5
+          failureThreshold: 30
+        livenessProbe:                         # збій → перезапуск контейнера (процес завис)
+          httpGet: { path: /health/live, port: 8080 }
+          periodSeconds: 10
+          failureThreshold: 3
+        readinessProbe:                        # збій → под виключається з Service (БД недоступна), але НЕ перезапускається
+          httpGet: { path: /health/ready, port: 8080 }
+          periodSeconds: 10
+          failureThreshold: 2
+        resources:
+          requests: { cpu: 100m, memory: 192Mi }
+          limits: { memory: 512Mi }

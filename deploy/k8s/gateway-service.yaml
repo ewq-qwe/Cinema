@@ -1,0 +1,15 @@
+# Лаб. 10: Gateway — точка входу. ClusterIP + port-forward для локальної перевірки:
+#   kubectl port-forward service/gateway 8080:80   →   http://localhost:8080/api/movies
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  labels: { app: gateway, part-of: cinema }
+spec:
+  type: ClusterIP
+  selector:
+    app: gateway
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080

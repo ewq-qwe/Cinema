@@ -1,0 +1,35 @@
+resources:
+- deployment.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: booking-api-env
+  literals:
+    - OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory
+    - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    - Kestrel__Endpoints__grpc__Url=http://*:5094
+    - Kestrel__Endpoints__http__Url=http://*:5093
+    - Authentication__IdentityServer__Authority=http://identityserver:5010
+    - Authentication__Keycloak__Realm=CinemaRealm
+    - KEYCLOAK_HTTP=http://keycloak:8080
+    - services__keycloak__http__0=http://keycloak:8080
+    - BOOKINGDB_HOST=sql
+    - BOOKINGDB_PORT=1433
+    - BOOKINGDB_USERNAME=sa
+    - BOOKINGDB_JDBCCONNECTIONSTRING=jdbc:sqlserver://sql:1433;databaseName=CinemaBooking;trustServerCertificate=true
+    - BOOKINGDB_DATABASENAME=CinemaBooking
+    - MESSAGING_HOST=messaging
+    - MESSAGING_PORT=5672
+    - MESSAGING_USERNAME=guest
+    - ASPNETCORE_URLS=http://+:8080;
+
+secretGenerator:
+- name: booking-api-param-secrets
+  envs:
+  - .booking-api.param.secrets
+- name: booking-api-secrets
+  envs:
+  - .booking-api.secrets

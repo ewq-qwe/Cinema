@@ -15,6 +15,36 @@ public static partial class SchemaMigrator
     [GeneratedRegex(@"^\s*GO\s*$", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
     private static partial Regex BatchSeparator();
 
+    /// <summary>
+    /// Лаб. 10: якщо бази ще немає — створити її скриптами Лаб. 01 (db/p1: schema → procedures → seed → security, вбудовані в збірку).
+    /// Під Aspire базу створює AppHost (WithCreationScript); у Kubernetes AppHost немає, тому сервіс робить це сам.
+    /// Скрипти розраховані на виконання з master (CREATE DATABASE, USE) — тож підключення йде до master.
+    /// </summary>
+    /// <returns>true — базу створено щойно.</returns>
+    public static async Task<bool> EnsureDatabaseAsync(string connectionString, CancellationToken ct = default)
+    {
+        var target = new SqlConnectionStringBuilder(connectionString);
+        var database = target.InitialCatalog;
+        var master = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master" };
+
+        await using var connection = new SqlConnection(master.ConnectionString);
+        await connection.OpenAsync(ct);
+        if (await connection.ExecuteScalarAsync<int?>(new CommandDefinition("SELECT DB_ID(@database)", new { database }, cancellationToken: ct)) is not null)
+            return false;
+
+        var assembly = typeof(SchemaMigrator).Assembly;
+        foreach (var name in new[] { "schema", "procedures", "seed", "security" })
+        {
+            await using var stream = assembly.GetManifestResourceStream($"Booking.Dal.Bootstrap.{name}.sql")
+                ?? throw new InvalidOperationException($"Bootstrap script {name}.sql is not embedded");
+            using var reader = new StreamReader(stream);
+            var script = await reader.ReadToEndAsync(ct);
+            foreach (var batch in BatchSeparator().Split(script).Where(b => !string.IsNullOrWhiteSpace(b)))
+                await connection.ExecuteAsync(new CommandDefinition(batch, commandTimeout: 120, cancellationToken: ct));
+        }
+        return true;
+    }
+
     /// <returns>Назви застосованих цього разу міграцій.</returns>
     public static async Task<IReadOnlyList<string>> MigrateAsync(string connectionString, CancellationToken ct = default)
     {

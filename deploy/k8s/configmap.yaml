@@ -1,0 +1,37 @@
+# Лаб. 10: відкриті налаштування — ConfigMap. Паролі, рядки підключення й ключ JWT сюди НЕ потрапляють (лише Secret, README.md).
+# Подвійне підкреслення = двокрапка в конфігурації .NET: services__catalog-api__http__0 → services:catalog-api:http:0 —
+# той самий формат, у якому Aspire передавав адреси для service discovery (Лаб. 05), тому код Gateway не змінюється.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  labels: { app: gateway, part-of: cinema }
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  services__catalog-api__http__0: "http://catalog-api"   # DNS-ім'я Service catalog-api (вбудований DNS Kubernetes)
+  services__auth-api__http__0: "http://auth-api"
+  # при повному розгортанні (aspirate) — так само: http://booking-api, http://reviews-api, http://aggregator, http://payments-api
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: catalog-config
+  labels: { app: catalog-api, part-of: cinema }
+data:
+  # Staging, а не Production: у Production сідінг демо-каталогу вимкнено (Program.cs), а для перевірки /api/movies потрібні фільми
+  ASPNETCORE_ENVIRONMENT: "Staging"
+  Database__MigrateOnStartup: "true"
+  Database__SeedOnStartup: "true"
+  Authentication__AuthService__Issuer: "cinema-auth"
+  Authentication__AuthService__Audience: "cinema-platform"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-config
+  labels: { app: auth-api, part-of: cinema }
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  Authentication__AuthService__Issuer: "cinema-auth"
+  Authentication__AuthService__Audience: "cinema-platform"
+  Seed__AdminEmail: "admin@cinema.local"

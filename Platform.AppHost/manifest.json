@@ -1,0 +1,690 @@
+{
+    "resources":  {
+                      "sql-password":  {
+                                           "type":  "parameter.v0",
+                                           "value":  "{sql-password.inputs.value}",
+                                           "inputs":  {
+                                                          "value":  {
+                                                                        "type":  "string",
+                                                                        "secret":  true
+                                                                    }
+                                                      }
+                                       },
+                      "sql":  {
+                                  "type":  "container.v0",
+                                  "connectionString":  "Server={sql.bindings.tcp.host},{sql.bindings.tcp.port};User ID=sa;Password={sql-password.value};TrustServerCertificate=true",
+                                  "image":  "mcr.microsoft.com/mssql/server:2022-latest",
+                                  "volumes":  [
+                                                  {
+                                                      "name":  "cinema-sql-data",
+                                                      "target":  "/var/opt/mssql",
+                                                      "readOnly":  false
+                                                  }
+                                              ],
+                                  "env":  {
+                                              "ACCEPT_EULA":  "Y",
+                                              "MSSQL_SA_PASSWORD":  "{sql-password.value}"
+                                          },
+                                  "bindings":  {
+                                                   "tcp":  {
+                                                               "scheme":  "tcp",
+                                                               "protocol":  "tcp",
+                                                               "transport":  "tcp",
+                                                               "targetPort":  1433
+                                                           }
+                                               }
+                              },
+                      "BookingDb":  {
+                                        "type":  "value.v0",
+                                        "connectionString":  "{sql.connectionString};Initial Catalog=CinemaBooking"
+                                    },
+                      "CatalogDb":  {
+                                        "type":  "value.v0",
+                                        "connectionString":  "{sql.connectionString};Initial Catalog=CinemaCatalog"
+                                    },
+                      "mongo":  {
+                                    "type":  "container.v0",
+                                    "connectionString":  "mongodb://admin:{mongo-password.value}@{mongo.bindings.tcp.host}:{mongo.bindings.tcp.port}/?authSource=admin\u0026authMechanism=SCRAM-SHA-256{cond-mongo-bindings-tcp-tlsenabled-6a254ce1.connectionString}",
+                                    "image":  "docker.io/library/mongo:8.3",
+                                    "volumes":  [
+                                                    {
+                                                        "name":  "cinema-mongo-data",
+                                                        "target":  "/data/db",
+                                                        "readOnly":  false
+                                                    }
+                                                ],
+                                    "env":  {
+                                                "MONGO_INITDB_ROOT_USERNAME":  "admin",
+                                                "MONGO_INITDB_ROOT_PASSWORD":  "{mongo-password.value}"
+                                            },
+                                    "bindings":  {
+                                                     "tcp":  {
+                                                                 "scheme":  "tcp",
+                                                                 "protocol":  "tcp",
+                                                                 "transport":  "tcp",
+                                                                 "targetPort":  27017
+                                                             }
+                                                 }
+                                },
+                      "ReviewsDb":  {
+                                        "type":  "value.v0",
+                                        "connectionString":  "mongodb://admin:{mongo-password.value}@{mongo.bindings.tcp.host}:{mongo.bindings.tcp.port}/cinema_reviews?authSource=admin\u0026authMechanism=SCRAM-SHA-256{cond-mongo-bindings-tcp-tlsenabled-6a254ce1.connectionString}"
+                                    },
+                      "redis":  {
+                                    "type":  "container.v0",
+                                    "connectionString":  "{redis.bindings.tcp.host}:{redis.bindings.tcp.port},password={redis-password.value}{cond-redis-bindings-tcp-tlsenabled-d148d83a.connectionString}",
+                                    "image":  "docker.io/library/redis:8.6",
+                                    "entrypoint":  "/bin/sh",
+                                    "args":  [
+                                                 "-c",
+                                                 "redis-server --requirepass $REDIS_PASSWORD --save 60 1"
+                                             ],
+                                    "volumes":  [
+                                                    {
+                                                        "name":  "cinema-redis-data",
+                                                        "target":  "/data",
+                                                        "readOnly":  false
+                                                    }
+                                                ],
+                                    "env":  {
+                                                "REDIS_PASSWORD":  "{redis-password.value}"
+                                            },
+                                    "bindings":  {
+                                                     "tcp":  {
+                                                                 "scheme":  "redis",
+                                                                 "protocol":  "tcp",
+                                                                 "transport":  "tcp",
+                                                                 "targetPort":  6379
+                                                             }
+                                                 }
+                                },
+                      "messaging":  {
+                                        "type":  "container.v0",
+                                        "connectionString":  "amqp://guest:{messaging-password.value}@{messaging.bindings.tcp.host}:{messaging.bindings.tcp.port}",
+                                        "image":  "docker.io/library/rabbitmq:4.3-management",
+                                        "volumes":  [
+                                                        {
+                                                            "name":  "cinema-rabbitmq-data",
+                                                            "target":  "/var/lib/rabbitmq",
+                                                            "readOnly":  false
+                                                        }
+                                                    ],
+                                        "env":  {
+                                                    "RABBITMQ_DEFAULT_USER":  "guest",
+                                                    "RABBITMQ_DEFAULT_PASS":  "{messaging-password.value}"
+                                                },
+                                        "bindings":  {
+                                                         "tcp":  {
+                                                                     "scheme":  "tcp",
+                                                                     "protocol":  "tcp",
+                                                                     "transport":  "tcp",
+                                                                     "targetPort":  5672
+                                                                 },
+                                                         "management":  {
+                                                                            "scheme":  "http",
+                                                                            "protocol":  "tcp",
+                                                                            "transport":  "http",
+                                                                            "targetPort":  15672
+                                                                        }
+                                                     }
+                                    },
+                      "jwt-secret":  {
+                                         "type":  "parameter.v0",
+                                         "value":  "{jwt-secret.inputs.value}",
+                                         "inputs":  {
+                                                        "value":  {
+                                                                      "type":  "string",
+                                                                      "secret":  true,
+                                                                      "default":  {
+                                                                                      "generate":  {
+                                                                                                       "minLength":  48,
+                                                                                                       "special":  false
+                                                                                                   }
+                                                                                  }
+                                                                  }
+                                                    }
+                                     },
+                      "aggregator-client-secret":  {
+                                                       "type":  "parameter.v0",
+                                                       "value":  "{aggregator-client-secret.inputs.value}",
+                                                       "inputs":  {
+                                                                      "value":  {
+                                                                                    "type":  "string",
+                                                                                    "secret":  true,
+                                                                                    "default":  {
+                                                                                                    "generate":  {
+                                                                                                                     "minLength":  32,
+                                                                                                                     "special":  false
+                                                                                                                 }
+                                                                                                }
+                                                                                }
+                                                                  }
+                                                   },
+                      "seed-user-password":  {
+                                                 "type":  "parameter.v0",
+                                                 "value":  "{seed-user-password.inputs.value}",
+                                                 "inputs":  {
+                                                                "value":  {
+                                                                              "type":  "string",
+                                                                              "secret":  true,
+                                                                              "default":  {
+                                                                                              "generate":  {
+                                                                                                               "minLength":  16,
+                                                                                                               "special":  false,
+                                                                                                               "minLower":  1,
+                                                                                                               "minUpper":  1,
+                                                                                                               "minNumeric":  1
+                                                                                                           }
+                                                                                          }
+                                                                          }
+                                                            }
+                                             },
+                      "IdentityDb":  {
+                                         "type":  "value.v0",
+                                         "connectionString":  "{sql.connectionString};Initial Catalog=IdentityDb"
+                                     },
+                      "identityserver-sql":  {
+                                                 "type":  "container.v0",
+                                                 "connectionString":  "Server={identityserver-sql.bindings.tcp.host},{identityserver-sql.bindings.tcp.port};User ID=sa;Password={sql-password.value};TrustServerCertificate=true",
+                                                 "image":  "mcr.microsoft.com/mssql/server:2022-latest",
+                                                 "volumes":  [
+                                                                 {
+                                                                     "name":  "cinema-identityserver-sql-data",
+                                                                     "target":  "/var/opt/mssql",
+                                                                     "readOnly":  false
+                                                                 }
+                                                             ],
+                                                 "env":  {
+                                                             "ACCEPT_EULA":  "Y",
+                                                             "MSSQL_SA_PASSWORD":  "{sql-password.value}"
+                                                         },
+                                                 "bindings":  {
+                                                                  "tcp":  {
+                                                                              "scheme":  "tcp",
+                                                                              "protocol":  "tcp",
+                                                                              "transport":  "tcp",
+                                                                              "targetPort":  1433
+                                                                          }
+                                                              }
+                                             },
+                      "IdentityServerDb":  {
+                                               "type":  "value.v0",
+                                               "connectionString":  "{identityserver-sql.connectionString};Initial Catalog=IdentityServerDb"
+                                           },
+                      "identityserver":  {
+                                             "type":  "project.v0",
+                                             "path":  "../Platform.IdentityServer/Platform.IdentityServer.csproj",
+                                             "env":  {
+                                                         "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY":  "in_memory",
+                                                         "ASPNETCORE_FORWARDEDHEADERS_ENABLED":  "true",
+                                                         "Kestrel__Endpoints__http__Url":  "http://*:{identityserver.bindings.http.targetPort}",
+                                                         "ConnectionStrings__IdentityServerDb":  "{IdentityServerDb.connectionString}",
+                                                         "IDENTITYSERVERDB_HOST":  "{identityserver-sql.bindings.tcp.host}",
+                                                         "IDENTITYSERVERDB_PORT":  "{identityserver-sql.bindings.tcp.port}",
+                                                         "IDENTITYSERVERDB_USERNAME":  "sa",
+                                                         "IDENTITYSERVERDB_PASSWORD":  "{sql-password.value}",
+                                                         "IDENTITYSERVERDB_URI":  "mssql://sa:{sql-password.value}@{identityserver-sql.bindings.tcp.host}:{identityserver-sql.bindings.tcp.port}/IdentityServerDb",
+                                                         "IDENTITYSERVERDB_JDBCCONNECTIONSTRING":  "jdbc:sqlserver://{identityserver-sql.bindings.tcp.host}:{identityserver-sql.bindings.tcp.port};databaseName=IdentityServerDb;trustServerCertificate=true",
+                                                         "IDENTITYSERVERDB_DATABASENAME":  "IdentityServerDb",
+                                                         "Clients__Aggregator__Secret":  "{aggregator-client-secret.value}",
+                                                         "Seed__UserPassword":  "{seed-user-password.value}"
+                                                     },
+                                             "bindings":  {
+                                                              "http":  {
+                                                                           "scheme":  "http",
+                                                                           "protocol":  "tcp",
+                                                                           "transport":  "http",
+                                                                           "targetPort":  5010
+                                                                       },
+                                                              "https":  {
+                                                                            "scheme":  "https",
+                                                                            "protocol":  "tcp",
+                                                                            "transport":  "http",
+                                                                            "targetPort":  5010
+                                                                        }
+                                                          }
+                                         },
+                      "keycloak":  {
+                                       "type":  "container.v0",
+                                       "image":  "quay.io/keycloak/keycloak:26.6",
+                                       "args":  [
+                                                    "start",
+                                                    "--import-realm"
+                                                ],
+                                       "volumes":  [
+                                                       {
+                                                           "name":  "cinema-keycloak-data",
+                                                           "target":  "/opt/keycloak/data",
+                                                           "readOnly":  false
+                                                       }
+                                                   ],
+                                       "env":  {
+                                                   "KC_BOOTSTRAP_ADMIN_USERNAME":  "admin",
+                                                   "KC_BOOTSTRAP_ADMIN_PASSWORD":  "{keycloak-password.value}",
+                                                   "KC_HEALTH_ENABLED":  "true",
+                                                   "KC_FEATURES":  "opentelemetry",
+                                                   "KC_HTTP_ENABLED":  "true",
+                                                   "KC_HOSTNAME_STRICT":  "false"
+                                               },
+                                       "bindings":  {
+                                                        "http":  {
+                                                                     "scheme":  "http",
+                                                                     "protocol":  "tcp",
+                                                                     "transport":  "http",
+                                                                     "targetPort":  8080
+                                                                 },
+                                                        "management":  {
+                                                                           "scheme":  "http",
+                                                                           "protocol":  "tcp",
+                                                                           "transport":  "http",
+                                                                           "targetPort":  9000
+                                                                       }
+                                                    }
+                                   },
+                      "auth-api":  {
+                                       "type":  "project.v0",
+                                       "path":  "../Services/Auth/Auth.Api/Auth.Api.csproj",
+                                       "env":  {
+                                                   "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY":  "in_memory",
+                                                   "ASPNETCORE_FORWARDEDHEADERS_ENABLED":  "true",
+                                                   "Kestrel__Endpoints__http__Url":  "http://*:{auth-api.bindings.http.targetPort}",
+                                                   "ConnectionStrings__IdentityDb":  "{IdentityDb.connectionString}",
+                                                   "IDENTITYDB_HOST":  "{sql.bindings.tcp.host}",
+                                                   "IDENTITYDB_PORT":  "{sql.bindings.tcp.port}",
+                                                   "IDENTITYDB_USERNAME":  "sa",
+                                                   "IDENTITYDB_PASSWORD":  "{sql-password.value}",
+                                                   "IDENTITYDB_URI":  "mssql://sa:{sql-password.value}@{sql.bindings.tcp.host}:{sql.bindings.tcp.port}/IdentityDb",
+                                                   "IDENTITYDB_JDBCCONNECTIONSTRING":  "jdbc:sqlserver://{sql.bindings.tcp.host}:{sql.bindings.tcp.port};databaseName=IdentityDb;trustServerCertificate=true",
+                                                   "IDENTITYDB_DATABASENAME":  "IdentityDb",
+                                                   "Authentication__AuthService__SecretKey":  "{jwt-secret.value}",
+                                                   "Seed__AdminEmail":  "admin@cinema.local",
+                                                   "Seed__AdminPassword":  "{seed-user-password.value}"
+                                               },
+                                       "bindings":  {
+                                                        "http":  {
+                                                                     "scheme":  "http",
+                                                                     "protocol":  "tcp",
+                                                                     "transport":  "http",
+                                                                     "targetPort":  5080
+                                                                 },
+                                                        "https":  {
+                                                                      "scheme":  "https",
+                                                                      "protocol":  "tcp",
+                                                                      "transport":  "http",
+                                                                      "targetPort":  5080
+                                                                  }
+                                                    }
+                                   },
+                      "booking-api":  {
+                                          "type":  "project.v0",
+                                          "path":  "../Services/Booking/Booking.Api/Booking.Api.csproj",
+                                          "env":  {
+                                                      "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY":  "in_memory",
+                                                      "ASPNETCORE_FORWARDEDHEADERS_ENABLED":  "true",
+                                                      "Kestrel__Endpoints__grpc__Url":  "http://*:{booking-api.bindings.grpc.targetPort}",
+                                                      "Kestrel__Endpoints__http__Url":  "http://*:{booking-api.bindings.http.targetPort}",
+                                                      "Authentication__AuthService__SecretKey":  "{jwt-secret.value}",
+                                                      "Authentication__IdentityServer__Authority":  "{identityserver.bindings.http.url}",
+                                                      "Authentication__Keycloak__Realm":  "CinemaRealm",
+                                                      "KEYCLOAK_HTTP":  "{keycloak.bindings.http.url}",
+                                                      "services__keycloak__http__0":  "{keycloak.bindings.http.url}",
+                                                      "ConnectionStrings__BookingDb":  "{BookingDb.connectionString}",
+                                                      "BOOKINGDB_HOST":  "{sql.bindings.tcp.host}",
+                                                      "BOOKINGDB_PORT":  "{sql.bindings.tcp.port}",
+                                                      "BOOKINGDB_USERNAME":  "sa",
+                                                      "BOOKINGDB_PASSWORD":  "{sql-password.value}",
+                                                      "BOOKINGDB_URI":  "mssql://sa:{sql-password.value}@{sql.bindings.tcp.host}:{sql.bindings.tcp.port}/CinemaBooking",
+                                                      "BOOKINGDB_JDBCCONNECTIONSTRING":  "jdbc:sqlserver://{sql.bindings.tcp.host}:{sql.bindings.tcp.port};databaseName=CinemaBooking;trustServerCertificate=true",
+                                                      "BOOKINGDB_DATABASENAME":  "CinemaBooking",
+                                                      "ConnectionStrings__messaging":  "{messaging.connectionString}",
+                                                      "MESSAGING_HOST":  "{messaging.bindings.tcp.host}",
+                                                      "MESSAGING_PORT":  "{messaging.bindings.tcp.port}",
+                                                      "MESSAGING_USERNAME":  "guest",
+                                                      "MESSAGING_PASSWORD":  "{messaging-password.value}",
+                                                      "MESSAGING_URI":  "amqp://guest:{messaging-password.value}@{messaging.bindings.tcp.host}:{messaging.bindings.tcp.port}"
+                                                  },
+                                          "bindings":  {
+                                                           "grpc":  {
+                                                                        "scheme":  "http",
+                                                                        "protocol":  "tcp",
+                                                                        "transport":  "http2",
+                                                                        "targetPort":  5094
+                                                                    },
+                                                           "http":  {
+                                                                        "scheme":  "http",
+                                                                        "protocol":  "tcp",
+                                                                        "transport":  "http",
+                                                                        "targetPort":  5093
+                                                                    },
+                                                           "https":  {
+                                                                         "scheme":  "https",
+                                                                         "protocol":  "tcp",
+                                                                         "transport":  "http",
+                                                                         "targetPort":  5094
+                                                                     }
+                                                       }
+                                      },
+                      "catalog-api":  {
+                                          "type":  "project.v0",
+                                          "path":  "../Services/Catalog/Catalog.Api/Catalog.Api.csproj",
+                                          "env":  {
+                                                      "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY":  "in_memory",
+                                                      "ASPNETCORE_FORWARDEDHEADERS_ENABLED":  "true",
+                                                      "Kestrel__Endpoints__grpc__Url":  "http://*:{catalog-api.bindings.grpc.targetPort}",
+                                                      "Kestrel__Endpoints__http__Url":  "http://*:{catalog-api.bindings.http.targetPort}",
+                                                      "Authentication__AuthService__SecretKey":  "{jwt-secret.value}",
+                                                      "Authentication__IdentityServer__Authority":  "{identityserver.bindings.http.url}",
+                                                      "Authentication__Keycloak__Realm":  "CinemaRealm",
+                                                      "KEYCLOAK_HTTP":  "{keycloak.bindings.http.url}",
+                                                      "services__keycloak__http__0":  "{keycloak.bindings.http.url}",
+                                                      "ConnectionStrings__CatalogDb":  "{CatalogDb.connectionString}",
+                                                      "CATALOGDB_HOST":  "{sql.bindings.tcp.host}",
+                                                      "CATALOGDB_PORT":  "{sql.bindings.tcp.port}",
+                                                      "CATALOGDB_USERNAME":  "sa",
+                                                      "CATALOGDB_PASSWORD":  "{sql-password.value}",
+                                                      "CATALOGDB_URI":  "mssql://sa:{sql-password.value}@{sql.bindings.tcp.host}:{sql.bindings.tcp.port}/CinemaCatalog",
+                                                      "CATALOGDB_JDBCCONNECTIONSTRING":  "jdbc:sqlserver://{sql.bindings.tcp.host}:{sql.bindings.tcp.port};databaseName=CinemaCatalog;trustServerCertificate=true",
+                                                      "CATALOGDB_DATABASENAME":  "CinemaCatalog",
+                                                      "ConnectionStrings__redis":  "{redis.connectionString}",
+                                                      "REDIS_HOST":  "{redis.bindings.tcp.host}",
+                                                      "REDIS_PORT":  "{redis.bindings.tcp.port}",
+                                                      "REDIS_PASSWORD":  "{redis-password.value}",
+                                                      "REDIS_URI":  "{redis.bindings.tcp.scheme}://:{redis-password.value}@{redis.bindings.tcp.host}:{redis.bindings.tcp.port}",
+                                                      "ConnectionStrings__messaging":  "{messaging.connectionString}",
+                                                      "MESSAGING_HOST":  "{messaging.bindings.tcp.host}",
+                                                      "MESSAGING_PORT":  "{messaging.bindings.tcp.port}",
+                                                      "MESSAGING_USERNAME":  "guest",
+                                                      "MESSAGING_PASSWORD":  "{messaging-password.value}",
+                                                      "MESSAGING_URI":  "amqp://guest:{messaging-password.value}@{messaging.bindings.tcp.host}:{messaging.bindings.tcp.port}"
+                                                  },
+                                          "bindings":  {
+                                                           "grpc":  {
+                                                                        "scheme":  "http",
+                                                                        "protocol":  "tcp",
+                                                                        "transport":  "http2",
+                                                                        "targetPort":  5025
+                                                                    },
+                                                           "http":  {
+                                                                        "scheme":  "http",
+                                                                        "protocol":  "tcp",
+                                                                        "transport":  "http",
+                                                                        "targetPort":  5024
+                                                                    },
+                                                           "https":  {
+                                                                         "scheme":  "https",
+                                                                         "protocol":  "tcp",
+                                                                         "transport":  "http",
+                                                                         "targetPort":  5025
+                                                                     }
+                                                       }
+                                      },
+                      "reviews-api":  {
+                                          "type":  "project.v0",
+                                          "path":  "../Services/Reviews/Reviews.WebApi/Reviews.WebApi.csproj",
+                                          "env":  {
+                                                      "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY":  "in_memory",
+                                                      "ASPNETCORE_FORWARDEDHEADERS_ENABLED":  "true",
+                                                      "Kestrel__Endpoints__grpc__Url":  "http://*:{reviews-api.bindings.grpc.targetPort}",
+                                                      "Kestrel__Endpoints__http__Url":  "http://*:{reviews-api.bindings.http.targetPort}",
+                                                      "Authentication__AuthService__SecretKey":  "{jwt-secret.value}",
+                                                      "Authentication__IdentityServer__Authority":  "{identityserver.bindings.http.url}",
+                                                      "Authentication__Keycloak__Realm":  "CinemaRealm",
+                                                      "KEYCLOAK_HTTP":  "{keycloak.bindings.http.url}",
+                                                      "services__keycloak__http__0":  "{keycloak.bindings.http.url}",
+                                                      "ConnectionStrings__ReviewsDb":  "{ReviewsDb.connectionString}",
+                                                      "REVIEWSDB_HOST":  "{mongo.bindings.tcp.host}",
+                                                      "REVIEWSDB_PORT":  "{mongo.bindings.tcp.port}",
+                                                      "REVIEWSDB_USERNAME":  "admin",
+                                                      "REVIEWSDB_PASSWORD":  "{mongo-password.value}",
+                                                      "REVIEWSDB_AUTHENTICATIONDATABASE":  "admin",
+                                                      "REVIEWSDB_AUTHENTICATIONMECHANISM":  "SCRAM-SHA-256",
+                                                      "REVIEWSDB_URI":  "mongodb://admin:{mongo-password.value}@{mongo.bindings.tcp.host}:{mongo.bindings.tcp.port}/cinema_reviews?authSource=admin\u0026authMechanism=SCRAM-SHA-256{cond-mongo-bindings-tcp-tlsenabled-6a254ce1.connectionString}",
+                                                      "REVIEWSDB_DATABASENAME":  "cinema_reviews",
+                                                      "ConnectionStrings__redis":  "{redis.connectionString}",
+                                                      "REDIS_HOST":  "{redis.bindings.tcp.host}",
+                                                      "REDIS_PORT":  "{redis.bindings.tcp.port}",
+                                                      "REDIS_PASSWORD":  "{redis-password.value}",
+                                                      "REDIS_URI":  "{redis.bindings.tcp.scheme}://:{redis-password.value}@{redis.bindings.tcp.host}:{redis.bindings.tcp.port}",
+                                                      "ConnectionStrings__messaging":  "{messaging.connectionString}",
+                                                      "MESSAGING_HOST":  "{messaging.bindings.tcp.host}",
+                                                      "MESSAGING_PORT":  "{messaging.bindings.tcp.port}",
+                                                      "MESSAGING_USERNAME":  "guest",
+                                                      "MESSAGING_PASSWORD":  "{messaging-password.value}",
+                                                      "MESSAGING_URI":  "amqp://guest:{messaging-password.value}@{messaging.bindings.tcp.host}:{messaging.bindings.tcp.port}"
+                                                  },
+                                          "bindings":  {
+                                                           "grpc":  {
+                                                                        "scheme":  "http",
+                                                                        "protocol":  "tcp",
+                                                                        "transport":  "http2",
+                                                                        "targetPort":  5137
+                                                                    },
+                                                           "http":  {
+                                                                        "scheme":  "http",
+                                                                        "protocol":  "tcp",
+                                                                        "transport":  "http",
+                                                                        "targetPort":  5136
+                                                                    },
+                                                           "https":  {
+                                                                         "scheme":  "https",
+                                                                         "protocol":  "tcp",
+                                                                         "transport":  "http",
+                                                                         "targetPort":  5137
+                                                                     }
+                                                       }
+                                      },
+                      "payments-api":  {
+                                           "type":  "project.v0",
+                                           "path":  "../Services/Payments/Payments.Api/Payments.Api.csproj",
+                                           "env":  {
+                                                       "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY":  "in_memory",
+                                                       "ASPNETCORE_FORWARDEDHEADERS_ENABLED":  "true",
+                                                       "Kestrel__Endpoints__http__Url":  "http://*:{payments-api.bindings.http.targetPort}",
+                                                       "Authentication__AuthService__SecretKey":  "{jwt-secret.value}",
+                                                       "Authentication__IdentityServer__Authority":  "{identityserver.bindings.http.url}",
+                                                       "Authentication__Keycloak__Realm":  "CinemaRealm",
+                                                       "KEYCLOAK_HTTP":  "{keycloak.bindings.http.url}",
+                                                       "services__keycloak__http__0":  "{keycloak.bindings.http.url}"
+                                                   },
+                                           "bindings":  {
+                                                            "http":  {
+                                                                         "scheme":  "http",
+                                                                         "protocol":  "tcp",
+                                                                         "transport":  "http",
+                                                                         "targetPort":  5085
+                                                                     },
+                                                            "https":  {
+                                                                          "scheme":  "https",
+                                                                          "protocol":  "tcp",
+                                                                          "transport":  "http",
+                                                                          "targetPort":  5085
+                                                                      }
+                                                        }
+                                       },
+                      "aggregator":  {
+                                         "type":  "project.v0",
+                                         "path":  "../Platform.Aggregator/Platform.Aggregator.csproj",
+                                         "env":  {
+                                                     "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY":  "in_memory",
+                                                     "ASPNETCORE_FORWARDEDHEADERS_ENABLED":  "true",
+                                                     "HTTP_PORTS":  "{aggregator.bindings.http.targetPort}",
+                                                     "Authentication__AuthService__SecretKey":  "{jwt-secret.value}",
+                                                     "Authentication__IdentityServer__Authority":  "{identityserver.bindings.http.url}",
+                                                     "Authentication__Keycloak__Realm":  "CinemaRealm",
+                                                     "KEYCLOAK_HTTP":  "{keycloak.bindings.http.url}",
+                                                     "services__keycloak__http__0":  "{keycloak.bindings.http.url}",
+                                                     "BOOKING_API_GRPC":  "{booking-api.bindings.grpc.url}",
+                                                     "services__booking-api__grpc__0":  "{booking-api.bindings.grpc.url}",
+                                                     "BOOKING_API_HTTP":  "{booking-api.bindings.http.url}",
+                                                     "services__booking-api__http__0":  "{booking-api.bindings.http.url}",
+                                                     "BOOKING_API_HTTPS":  "{booking-api.bindings.https.url}",
+                                                     "services__booking-api__https__0":  "{booking-api.bindings.https.url}",
+                                                     "CATALOG_API_GRPC":  "{catalog-api.bindings.grpc.url}",
+                                                     "services__catalog-api__grpc__0":  "{catalog-api.bindings.grpc.url}",
+                                                     "CATALOG_API_HTTP":  "{catalog-api.bindings.http.url}",
+                                                     "services__catalog-api__http__0":  "{catalog-api.bindings.http.url}",
+                                                     "CATALOG_API_HTTPS":  "{catalog-api.bindings.https.url}",
+                                                     "services__catalog-api__https__0":  "{catalog-api.bindings.https.url}",
+                                                     "REVIEWS_API_GRPC":  "{reviews-api.bindings.grpc.url}",
+                                                     "services__reviews-api__grpc__0":  "{reviews-api.bindings.grpc.url}",
+                                                     "REVIEWS_API_HTTP":  "{reviews-api.bindings.http.url}",
+                                                     "services__reviews-api__http__0":  "{reviews-api.bindings.http.url}",
+                                                     "REVIEWS_API_HTTPS":  "{reviews-api.bindings.https.url}",
+                                                     "services__reviews-api__https__0":  "{reviews-api.bindings.https.url}",
+                                                     "ConnectionStrings__redis":  "{redis.connectionString}",
+                                                     "REDIS_HOST":  "{redis.bindings.tcp.host}",
+                                                     "REDIS_PORT":  "{redis.bindings.tcp.port}",
+                                                     "REDIS_PASSWORD":  "{redis-password.value}",
+                                                     "REDIS_URI":  "{redis.bindings.tcp.scheme}://:{redis-password.value}@{redis.bindings.tcp.host}:{redis.bindings.tcp.port}",
+                                                     "Authentication__IdentityServer__ClientId":  "aggregator_service",
+                                                     "Authentication__IdentityServer__ClientSecret":  "{aggregator-client-secret.value}"
+                                                 },
+                                         "bindings":  {
+                                                          "http":  {
+                                                                       "scheme":  "http",
+                                                                       "protocol":  "tcp",
+                                                                       "transport":  "http"
+                                                                   },
+                                                          "https":  {
+                                                                        "scheme":  "https",
+                                                                        "protocol":  "tcp",
+                                                                        "transport":  "http"
+                                                                    }
+                                                      }
+                                     },
+                      "gateway":  {
+                                      "type":  "project.v0",
+                                      "path":  "../Platform.ApiGateway/Platform.ApiGateway.csproj",
+                                      "env":  {
+                                                  "OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY":  "in_memory",
+                                                  "ASPNETCORE_FORWARDEDHEADERS_ENABLED":  "true",
+                                                  "HTTP_PORTS":  "{gateway.bindings.http.targetPort};{gateway.bindings.public.targetPort}",
+                                                  "Authentication__AuthService__SecretKey":  "{jwt-secret.value}",
+                                                  "Authentication__IdentityServer__Authority":  "{identityserver.bindings.http.url}",
+                                                  "Authentication__Keycloak__Realm":  "CinemaRealm",
+                                                  "KEYCLOAK_HTTP":  "{keycloak.bindings.http.url}",
+                                                  "services__keycloak__http__0":  "{keycloak.bindings.http.url}",
+                                                  "BOOKING_API_GRPC":  "{booking-api.bindings.grpc.url}",
+                                                  "services__booking-api__grpc__0":  "{booking-api.bindings.grpc.url}",
+                                                  "BOOKING_API_HTTP":  "{booking-api.bindings.http.url}",
+                                                  "services__booking-api__http__0":  "{booking-api.bindings.http.url}",
+                                                  "BOOKING_API_HTTPS":  "{booking-api.bindings.https.url}",
+                                                  "services__booking-api__https__0":  "{booking-api.bindings.https.url}",
+                                                  "CATALOG_API_GRPC":  "{catalog-api.bindings.grpc.url}",
+                                                  "services__catalog-api__grpc__0":  "{catalog-api.bindings.grpc.url}",
+                                                  "CATALOG_API_HTTP":  "{catalog-api.bindings.http.url}",
+                                                  "services__catalog-api__http__0":  "{catalog-api.bindings.http.url}",
+                                                  "CATALOG_API_HTTPS":  "{catalog-api.bindings.https.url}",
+                                                  "services__catalog-api__https__0":  "{catalog-api.bindings.https.url}",
+                                                  "REVIEWS_API_GRPC":  "{reviews-api.bindings.grpc.url}",
+                                                  "services__reviews-api__grpc__0":  "{reviews-api.bindings.grpc.url}",
+                                                  "REVIEWS_API_HTTP":  "{reviews-api.bindings.http.url}",
+                                                  "services__reviews-api__http__0":  "{reviews-api.bindings.http.url}",
+                                                  "REVIEWS_API_HTTPS":  "{reviews-api.bindings.https.url}",
+                                                  "services__reviews-api__https__0":  "{reviews-api.bindings.https.url}",
+                                                  "AGGREGATOR_HTTP":  "{aggregator.bindings.http.url}",
+                                                  "services__aggregator__http__0":  "{aggregator.bindings.http.url}",
+                                                  "AGGREGATOR_HTTPS":  "{aggregator.bindings.https.url}",
+                                                  "services__aggregator__https__0":  "{aggregator.bindings.https.url}",
+                                                  "AUTH_API_HTTP":  "{auth-api.bindings.http.url}",
+                                                  "services__auth-api__http__0":  "{auth-api.bindings.http.url}",
+                                                  "AUTH_API_HTTPS":  "{auth-api.bindings.https.url}",
+                                                  "services__auth-api__https__0":  "{auth-api.bindings.https.url}",
+                                                  "PAYMENTS_API_HTTP":  "{payments-api.bindings.http.url}",
+                                                  "services__payments-api__http__0":  "{payments-api.bindings.http.url}",
+                                                  "PAYMENTS_API_HTTPS":  "{payments-api.bindings.https.url}",
+                                                  "services__payments-api__https__0":  "{payments-api.bindings.https.url}"
+                                              },
+                                      "bindings":  {
+                                                       "http":  {
+                                                                    "scheme":  "http",
+                                                                    "protocol":  "tcp",
+                                                                    "transport":  "http"
+                                                                },
+                                                       "https":  {
+                                                                     "scheme":  "https",
+                                                                     "protocol":  "tcp",
+                                                                     "transport":  "http"
+                                                                 },
+                                                       "public":  {
+                                                                      "scheme":  "http",
+                                                                      "protocol":  "tcp",
+                                                                      "transport":  "http",
+                                                                      "port":  5000,
+                                                                      "targetPort":  8000
+                                                                  }
+                                                   }
+                                  },
+                      "mongo-password":  {
+                                             "type":  "parameter.v0",
+                                             "value":  "{mongo-password.inputs.value}",
+                                             "inputs":  {
+                                                            "value":  {
+                                                                          "type":  "string",
+                                                                          "secret":  true,
+                                                                          "default":  {
+                                                                                          "generate":  {
+                                                                                                           "minLength":  22,
+                                                                                                           "special":  false
+                                                                                                       }
+                                                                                      }
+                                                                      }
+                                                        }
+                                         },
+                      "redis-password":  {
+                                             "type":  "parameter.v0",
+                                             "value":  "{redis-password.inputs.value}",
+                                             "inputs":  {
+                                                            "value":  {
+                                                                          "type":  "string",
+                                                                          "secret":  true,
+                                                                          "default":  {
+                                                                                          "generate":  {
+                                                                                                           "minLength":  22,
+                                                                                                           "special":  false
+                                                                                                       }
+                                                                                      }
+                                                                      }
+                                                        }
+                                         },
+                      "messaging-password":  {
+                                                 "type":  "parameter.v0",
+                                                 "value":  "{messaging-password.inputs.value}",
+                                                 "inputs":  {
+                                                                "value":  {
+                                                                              "type":  "string",
+                                                                              "secret":  true,
+                                                                              "default":  {
+                                                                                              "generate":  {
+                                                                                                               "minLength":  22,
+                                                                                                               "special":  false
+                                                                                                           }
+                                                                                          }
+                                                                          }
+                                                            }
+                                             },
+                      "keycloak-password":  {
+                                                "type":  "parameter.v0",
+                                                "value":  "{keycloak-password.inputs.value}",
+                                                "inputs":  {
+                                                               "value":  {
+                                                                             "type":  "string",
+                                                                             "secret":  true,
+                                                                             "default":  {
+                                                                                             "generate":  {
+                                                                                                              "minLength":  22
+                                                                                                          }
+                                                                                         }
+                                                                         }
+                                                           }
+                                            },
+                      "cond-mongo-bindings-tcp-tlsenabled-6a254ce1":  {
+                                                                          "type":  "value.v0",
+                                                                          "connectionString":  ""
+                                                                      },
+                      "cond-redis-bindings-tcp-tlsenabled-d148d83a":  {
+                                                                          "type":  "value.v0",
+                                                                          "connectionString":  ""
+                                                                      }
+                  }
+}

@@ -109,6 +109,9 @@ var app = builder.Build();
 // Виконуються до старту споживача (hosted services стартують у app.Run), тож обробники вже бачать нові таблиці.
 if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
 {
+    // Лаб. 10: у Kubernetes бази ще немає (AppHost зі скриптом створення не працює) — створюємо зі скриптів Лаб. 01
+    if (await SchemaMigrator.EnsureDatabaseAsync(connectionString))
+        app.Logger.LogInformation("Database created from db/p1 scripts (schema, procedures, seed, security)");
     var applied = await SchemaMigrator.MigrateAsync(connectionString);
     if (applied.Count > 0)
         app.Logger.LogInformation("Applied schema migrations {Migrations}", applied);

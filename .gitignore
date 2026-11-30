@@ -4,3 +4,7 @@ obj/
 *.user
 logs/
 TestResults/
+
+# Лаб. 10: секрети aspirate — значення з user-secrets AppHost; у репозиторій не потрапляють
+Platform.AppHost/aspirate-state.json
+**/aspirate-output/**/.*.secrets

@@ -1,0 +1,41 @@
+resources:
+- deployment.yaml
+- service.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+- name: gateway-env
+  literals:
+    - OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY=in_memory
+    - ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
+    - HTTP_PORTS=8080;8000
+    - Authentication__IdentityServer__Authority=http://identityserver:5010
+    - Authentication__Keycloak__Realm=CinemaRealm
+    - KEYCLOAK_HTTP=http://keycloak:8080
+    - services__keycloak__http__0=http://keycloak:8080
+    - BOOKING_API_GRPC=booking-api:5094
+    - services__booking-api__grpc__0=booking-api:5094
+    - BOOKING_API_HTTP=http://booking-api:5093
+    - services__booking-api__http__0=http://booking-api:5093
+    - CATALOG_API_GRPC=catalog-api:5025
+    - services__catalog-api__grpc__0=catalog-api:5025
+    - CATALOG_API_HTTP=http://catalog-api:5024
+    - services__catalog-api__http__0=http://catalog-api:5024
+    - REVIEWS_API_GRPC=reviews-api:5137
+    - services__reviews-api__grpc__0=reviews-api:5137
+    - REVIEWS_API_HTTP=http://reviews-api:5136
+    - services__reviews-api__http__0=http://reviews-api:5136
+    - AGGREGATOR_HTTP=http://aggregator:8080
+    - services__aggregator__http__0=http://aggregator:8080
+    - AUTH_API_HTTP=http://auth-api:5080
+    - services__auth-api__http__0=http://auth-api:5080
+    - PAYMENTS_API_HTTP=http://payments-api:5085
+    - services__payments-api__http__0=http://payments-api:5085
+    - ASPNETCORE_URLS=http://+:8080;
+
+secretGenerator:
+- name: gateway-param-secrets
+  envs:
+  - .gateway.param.secrets

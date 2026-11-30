@@ -1,0 +1,102 @@
+### kubectl config current-context
+docker-desktop
+
+### kubectl get nodes
+NAME             STATUS   ROLES           AGE   VERSION
+docker-desktop   Ready    control-plane   37m   v1.36.1
+
+### kubectl get pods,services,statefulsets (aspirate apply)
+NAME                                  READY   STATUS    RESTARTS      AGE
+pod/aggregator-bf64649f7-9nfgm        1/1     Running   0             114s
+pod/auth-api-68c978dcf4-vfd4g         1/1     Running   0             35m
+pod/booking-api-74877fd898-9bf8d      1/1     Running   0             115s
+pod/catalog-api-54658f7868-kdff6      1/1     Running   0             115s
+pod/gateway-5cc594b7d-nfxfw           1/1     Running   0             31m
+pod/identityserver-687584cb97-54vv6   1/1     Running   0             35m
+pod/identityserver-sql-0              1/1     Running   0             36m
+pod/keycloak-0                        1/1     Running   8 (20m ago)   31m
+pod/messaging-0                       1/1     Running   0             12m
+pod/mongo-0                           1/1     Running   0             12m
+pod/payments-api-59ffcd647-rgh9g      1/1     Running   0             35m
+pod/redis-0                           1/1     Running   0             31m
+pod/reviews-api-9c5bd8b96-mxwdg       1/1     Running   0             114s
+pod/sql-0                             1/1     Running   0             36m
+
+NAME                         TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                      AGE
+service/aggregator           ClusterIP   10.101.116.72    <none>        8080/TCP,8443/TCP            36m
+service/auth-api             ClusterIP   10.110.176.106   <none>        5080/TCP                     33m
+service/booking-api          ClusterIP   10.96.207.162    <none>        5094/TCP,5093/TCP            33m
+service/catalog-api          ClusterIP   10.103.189.188   <none>        5025/TCP,5024/TCP            33m
+service/gateway              ClusterIP   10.108.127.172   <none>        8080/TCP,8443/TCP,5000/TCP   36m
+service/identityserver       ClusterIP   10.103.123.213   <none>        5010/TCP                     33m
+service/identityserver-sql   ClusterIP   10.109.249.198   <none>        1433/TCP                     36m
+service/keycloak             ClusterIP   10.102.101.59    <none>        8080/TCP,9000/TCP            36m
+service/kubernetes           ClusterIP   10.96.0.1        <none>        443/TCP                      37m
+service/messaging            ClusterIP   10.99.62.0       <none>        5672/TCP,15672/TCP           36m
+service/mongo                ClusterIP   10.99.46.56      <none>        27017/TCP                    36m
+service/payments-api         ClusterIP   10.104.150.28    <none>        5085/TCP                     33m
+service/redis                ClusterIP   10.106.51.25     <none>        6379/TCP                     36m
+service/reviews-api          ClusterIP   10.108.16.35     <none>        5137/TCP,5136/TCP            33m
+service/sql                  ClusterIP   10.107.40.173    <none>        1433/TCP                     36m
+
+NAME                                  READY   AGE
+statefulset.apps/identityserver-sql   1/1     36m
+statefulset.apps/keycloak             1/1     36m
+statefulset.apps/messaging            1/1     36m
+statefulset.apps/mongo                1/1     36m
+statefulset.apps/redis                1/1     36m
+statefulset.apps/sql                  1/1     36m
+
+### kubectl get configmap
+NAME                     DATA   AGE
+aggregator-env           23     36m
+auth-api-env             10     36m
+booking-api-env          17     36m
+catalog-api-env          19     36m
+gateway-env              26     36m
+identityserver-env       9      36m
+identityserver-sql-env   1      36m
+keycloak-env             5      36m
+kube-root-ca.crt         1      37m
+messaging-env            1      36m
+mongo-env                1      36m
+payments-api-env         8      36m
+redis-env                0      36m
+reviews-api-env          20     36m
+sql-env                  1      36m
+
+### kubectl get secret (лише імена; значення — поза репозиторієм)
+NAME                           TYPE     DATA   AGE
+aggregator-param-secrets       Opaque   4      36m
+aggregator-secrets             Opaque   1      36m
+auth-api-param-secrets         Opaque   4      36m
+auth-api-secrets               Opaque   1      36m
+booking-api-param-secrets      Opaque   5      36m
+booking-api-secrets            Opaque   2      36m
+catalog-api-param-secrets      Opaque   7      36m
+catalog-api-secrets            Opaque   3      36m
+gateway-param-secrets          Opaque   1      36m
+identityserver-param-secrets   Opaque   4      36m
+identityserver-secrets         Opaque   1      36m
+identityserver-sql-secrets     Opaque   1      36m
+keycloak-param-secrets         Opaque   1      36m
+messaging-param-secrets        Opaque   1      36m
+mongo-param-secrets            Opaque   1      36m
+payments-api-param-secrets     Opaque   1      36m
+redis-param-secrets            Opaque   1      36m
+reviews-api-param-secrets      Opaque   7      36m
+reviews-api-secrets            Opaque   3      36m
+sql-secrets                    Opaque   1      36m
+
+### kubectl port-forward service/gateway 8080:8080 → Gateway (YARP) → catalog-api (DNS Kubernetes)
+POST /auth/login (admin@cinema.local) -> 200, accessToken: 429 символів
+GET /api/movies без токена -> 401
+GET /api/movies з Bearer -> 200
+{"items":[],"totalCount":0,"page":1,"pageSize":10,"totalPages":0,"hasNext":false,"hasPrevious":false}
+
+### kubectl logs deploy/gateway (останні рядки про catalog-api)
+{"@t":"2026-11-30T20:30:54.6636045Z","@mt":"Proxying to {targetUrl} {version} {versionPolicy} {isStreaming}","@tr":"5ba402b29c0d9289ee34ee056af9e62a","@sp":"452933f4147c5bba","targetUrl":"http://catalog-api:5024/api/movies","version":"HTTP/2","versionPolicy":"RequestVersionOrLower","isStreaming":"",
+{"@t":"2026-11-30T20:30:55.9194242Z","@mt":"Gateway: {Method:l} {Path:l}{Query:l} -> route {Route:l} / cluster {Cluster:l} ({Destination:l}): {StatusCode} in {ElapsedMs:0} ms, {ResponseBytes} bytes","@r":["GET","/api/movies","","catalog-movies","catalog","http://catalog-api:5024/","1345"],"@tr":"5ba
+{"@t":"2026-11-30T20:31:21.6250161Z","@mt":"Proxying to {targetUrl} {version} {versionPolicy} {isStreaming}","@tr":"0efa63052f6eca56c4e575841eb2679f","@sp":"c4612430fc61a37a","targetUrl":"http://catalog-api:5024/api/movies","version":"HTTP/2","versionPolicy":"RequestVersionOrLower","isStreaming":"",
+{"@t":"2026-11-30T20:31:21.6530866Z","@mt":"Gateway: {Method:l} {Path:l}{Query:l} -> route {Route:l} / cluster {Cluster:l} ({Destination:l}): {StatusCode} in {ElapsedMs:0} ms, {ResponseBytes} bytes","@r":["GET","/api/movies","","catalog-movies","catalog","http://catalog-api:5024/","31"],"@tr":"0efa6
+

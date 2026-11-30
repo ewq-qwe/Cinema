@@ -1,0 +1,107 @@
+# Лаб. 10: інфраструктура, потрібна catalog-api і auth-api при ручному розгортанні: SQL Server, Redis, RabbitMQ.
+# Паролі — з Secret infra-secrets (README.md).
+# SQL Server зберігає дані в PersistentVolumeClaim: бази CinemaCatalog / IdentityDb переживають перезапуск пода
+# (у т. ч. демонстрацію readiness зі `kubectl scale deploy/sql --replicas=0`). Redis і RabbitMQ — emptyDir (кеш і черги навчального кластера).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sql-data
+  labels: { app: sql, part-of: cinema }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 2Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sql
+  labels: { app: sql, part-of: cinema }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # RWO-том може бути змонтований лише одним подом
+  selector:
+    matchLabels: { app: sql }
+  template:
+    metadata:
+      labels: { app: sql, part-of: cinema }
+    spec:
+      containers:
+      - name: sql
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 1433
+        env:
+        - name: ACCEPT_EULA
+          value: "Y"
+        - name: MSSQL_SA_PASSWORD
+          valueFrom:
+            secretKeyRef: { name: infra-secrets, key: MSSQL_SA_PASSWORD }
+        readinessProbe:
+          tcpSocket: { port: 1433 }
+          initialDelaySeconds: 15
+          periodSeconds: 10
+        resources:
+          requests: { memory: 1536Mi }
+          limits: { memory: 2560Mi }
+        volumeMounts:
+        - name: data
+          mountPath: /var/opt/mssql
+      volumes:
+      - name: data
+        persistentVolumeClaim: { claimName: sql-data }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels: { app: redis, part-of: cinema }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: redis }
+  template:
+    metadata:
+      labels: { app: redis, part-of: cinema }
+    spec:
+      containers:
+      - name: redis
+        image: redis:8.6
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 6379
+        readinessProbe:
+          tcpSocket: { port: 6379 }
+          periodSeconds: 10
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rabbitmq
+  labels: { app: rabbitmq, part-of: cinema }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: rabbitmq }
+  template:
+    metadata:
+      labels: { app: rabbitmq, part-of: cinema }
+    spec:
+      containers:
+      - name: rabbitmq
+        image: rabbitmq:4.3-management
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 5672
+        - containerPort: 15672
+        env:
+        - name: RABBITMQ_DEFAULT_USER
+          value: cinema
+        - name: RABBITMQ_DEFAULT_PASS
+          valueFrom:
+            secretKeyRef: { name: infra-secrets, key: RABBITMQ_DEFAULT_PASS }
+        readinessProbe:
+          tcpSocket: { port: 5672 }
+          initialDelaySeconds: 10
+          periodSeconds: 10

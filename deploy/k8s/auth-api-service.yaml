@@ -1,0 +1,14 @@
+# Лаб. 10: DNS-ім'я http://auth-api — Gateway проксіює на нього /auth/** і /users/**
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-api
+  labels: { app: auth-api, part-of: cinema }
+spec:
+  type: ClusterIP
+  selector:
+    app: auth-api
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
