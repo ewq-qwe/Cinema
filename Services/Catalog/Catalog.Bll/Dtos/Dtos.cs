@@ -35,6 +35,9 @@ public sealed class MovieDto
     public string? TrailerUrl { get; init; }
     public string? PosterUrl { get; init; }
     public decimal? Budget { get; init; }
+
+    /// <summary>Лаб. 09: коли фільм опубліковано в афіші (null — не опубліковано).</summary>
+    public DateTime? PublishedAt { get; init; }
     public IReadOnlyList<CreditDto> Credits { get; init; } = [];
     /// <summary>Версія рядка (base64) — передайте її в PUT для виявлення конфлікту паралельних змін.</summary>
     public string RowVersion { get; init; } = "";

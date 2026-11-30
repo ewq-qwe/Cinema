@@ -1,0 +1,60 @@
+== Частина 1: ASP.NET Identity + JWT (через Gateway) ==
+GET /api/movies без токена -> 401
+POST /auth/register -> 201 userId a654f821-5f9e-407a-8c47-f86865bcdfde
+POST /auth/login до підтвердження email -> 403 Email не підтверджено. Перевірте пошту або запросіть лист повторно.
+POST /auth/verify-email -> 204
+POST /auth/verify-email вдруге (одноразовий) -> 400
+POST /auth/login -> 200 | refresh cookie: HttpOnly path=/auth
+  access token claims: {'sub': 'a654f821-5f9e-407a-8c47-f86865bcdfde', 'unique_name': 'viewer241582', 'email': 'viewer241582@cinema.local', 'role': 'User', 'iss': 'cinema-auth', 'aud': 'cinema-platform'} lifetime 900 s
+POST /auth/refresh-token -> 200 | refresh rotated: True
+POST /auth/refresh-token старим (відкликаним) токеном -> 401 Повторне використання відкликаного refresh token: усі сесії завершено.
+POST /auth/refresh-token новим після виявлення reuse -> 401 (усі сесії відкликано)
+GET /users/{id}/refresh-tokens (owner) -> 200 записів: 3 активних: 1
+GET /users роль User -> 403
+GET /api/movies роль User -> 200
+DELETE /api/bookings/{id} роль User -> 403
+GET /api/payments роль User -> 403
+GET /api/aggregator/movies/1/full роль User -> 200 (Aggregator → сервіси з токеном Client Credentials) warnings: []
+POST /auth/forgot-password -> 202
+POST /auth/reset-password -> 204
+POST /auth/reset-password тим самим токеном -> 400
+POST /auth/refresh-token після скидання пароля -> 401 (refresh відкликано)
+POST /auth/change-password -> 204
+POST /auth/logout -> 204
+GET /users роль Admin -> 200 користувачів: 3
+POST /users/{id}/roles Admin -> 204
+GET /users/{id}/roles -> 200 ['Admin', 'User']
+DELETE /users/{id}/roles/Admin -> 204
+GET /api/payments роль Admin -> 200
+
+== Частина 2: Duende IdentityServer (OAuth 2.0) ==
+Client Credentials /connect/token -> 200 | sub у токені: False | client_id: aggregator_service | scope: ['bookings.read', 'movies.read', 'reviews.read'] | aud: ['booking_api', 'catalog_api', 'reviews_api']
+GET /api/movies/1 з токеном Client Credentials (movies.read) -> 200
+DELETE /api/movies/{id} з токеном Client Credentials (без movies.write) -> 403
+Authorization Code + PKCE (postman, alice) -> /connect/token 200 | token_type: Bearer
+  sub: 88fe144c-a70c-4223-a34c-799622161877 | role: ['User', 'Admin'] | scope: ['openid', 'profile', 'roles', 'bookings.read', 'bookings.write', 'movies.read', 'movies.write', 'payments.read'] | aud: ['booking_api', 'catalog_api', 'payments_api']
+  GET /api/bookings/1 (bookings.read) -> 200
+  GET /api/payments (payments.read) -> 200
+Public client swagger БЕЗ PKCE -> /connect/authorize 303 | редірект: http://localhost:5010/home/error?errorId=CfDJ8IndszNsrE9Lu9LQX5__2_FOoD6mx0ExE86V_s98G9pL4EmdAfUbviodAUkzldlebX265GHJwn6ee96_K28kuDvYeogP_Jv
+
+== Частина 3: Keycloak + Pulumi: матриця доступів (RPT з authorization.permissions) ==
+alice.admin: RPT booking/catalog/payments: RPT RPT RPT
+john.manager: RPT booking/catalog/payments: RPT RPT —
+bob.user: RPT booking/catalog/payments: RPT RPT —
+gina.guest: RPT booking/catalog/payments: — RPT —
+
+| Endpoint | Permission | admin | manager | user | guest |
+|---|---|---|---|---|---|
+| `GET /api/bookings` | `bookings:read` | 200 | 200 | 200 | 403 |
+| `POST /api/bookings` | `bookings:create` | 400 | 403 | 400 | 403 |
+| `POST /api/bookings/999999/cancel` | `bookings:update` | 404 | 404 | 403 | 403 |
+| `DELETE /api/bookings/999999` | `bookings:delete` | 404 | 403 | 403 | 403 |
+| `POST /api/bookings/999999/check-in` | `bookings:approve` | 404 | 404 | 403 | 403 |
+| `GET /api/movies` | `movies:read` | 200 | 200 | 200 | 200 |
+| `POST /api/movies` | `movies:create` | 400 | 403 | 403 | 403 |
+| `PUT /api/movies/999999` | `movies:update` | 400 | 400 | 403 | 403 |
+| `DELETE /api/movies/999999` | `movies:delete` | 404 | 403 | 403 | 403 |
+| `POST /api/movies/999999/publish` | `movies:publish` | 404 | 404 | 403 | 403 |
+| `GET /api/payments` | `payments:read` | 200 | 403 | 403 | 403 |
+| `POST /api/payments/process` | `payments:process` | 200 | 403 | 403 | 403 |
+| `POST /api/payments/refund` | `payments:refund` | 404 | 403 | 403 | 403 |

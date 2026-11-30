@@ -171,6 +171,9 @@ namespace Catalog.Dal.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("datetime2(3)");
+
                     b.Property<int>("ReleaseYear")
                         .HasColumnType("int");
 

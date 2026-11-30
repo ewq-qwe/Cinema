@@ -13,6 +13,8 @@ using Platform.EventBus;
 using Platform.EventBus.Events;
 using Platform.ServiceDefaults.Correlation;
 using Grpc.AspNetCore.HealthChecks;
+using Microsoft.AspNetCore.Authorization;
+using Platform.ServiceDefaults.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,6 +64,21 @@ builder.Services.Configure<GrpcHealthChecksOptions>(o => o.Services.Map("", r =>
 builder.Services.AddSingleton<BookingMetrics>();
 builder.Services.AddHostedService<BookingSnapshotService>();
 
+// ---------- Лаб. 09: аутентифікація — JWT від Auth Service, IdentityServer (Authority, audience booking_api)
+//            і Keycloak (realm, Resource Server booking-api). Токен перевіряється ЛОКАЛЬНО, без звернення до IdP ----------
+builder.AddPlatformAuthentication(new PlatformAuthOptions(IdentityServerAudience: "booking_api", KeycloakAudience: "booking-api"));
+
+// ---------- Лаб. 09: permission-based авторизація — політика на кожен permission таблиці 3.3.1 (orders → bookings)
+//            + scope-based політика для gRPC (Aggregator, Client Credentials) ----------
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in Permissions.Bookings.All)
+        options.AddPolicy(permission, policy => policy.Requirements.Add(new PermissionRequirement(permission)));
+    options.AddPolicy(OAuthScopes.BookingsRead, policy => policy.Requirements.Add(new ScopeRequirement(OAuthScopes.BookingsRead)));
+});
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+builder.Services.AddSingleton<IAuthorizationHandler, ScopeAuthorizationHandler>();
+
 // ---------- Лаб. 08: споживання подій Каталогу (RabbitMQ) — оновлення локальної копії довідника Movies ----------
 // IConnection (singleton) + health check від Aspire; вбудоване трасування клієнта вимкнено — контекст відновлюється вручну
 builder.AddRabbitMQClient(EventBusExtensions.ConnectionName, settings => settings.DisableTracing = true);
@@ -108,6 +125,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();   // Лаб. 09
+app.UseAuthorization();
 app.MapControllers();
 app.MapGrpcService<BookingGrpcService>();   // HTTP/2 (endpoint "grpc" в AppHost)
 app.MapGrpcHealthChecksService();            // grpc.health.v1.Health/Check — його викликає Aggregator

@@ -1,6 +1,7 @@
 using Booking.Bll.Dtos;
 using Booking.Bll.Services;
 using Microsoft.AspNetCore.Mvc;
+using Platform.ServiceDefaults.Security;
 
 namespace Booking.Api.Controllers;
 
@@ -11,6 +12,7 @@ namespace Booking.Api.Controllers;
 public sealed class CustomersController(ICustomerService customers, IBookingService bookings) : ControllerBase
 {
     /// <summary>Пошук глядачів за іменем або email з пагінацією.</summary>
+    [RequirePermission(Permissions.Bookings.Read)]
     [HttpGet]
     [ProducesResponseType<PagedResultDto<CustomerDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResultDto<CustomerDto>>> Search(
@@ -18,6 +20,7 @@ public sealed class CustomersController(ICustomerService customers, IBookingServ
         => Ok(await customers.SearchAsync(search, page, pageSize, ct));
 
     /// <summary>Глядач за Id.</summary>
+    [RequirePermission(Permissions.Bookings.Read)]
     [HttpGet("{id:long}")]
     [ProducesResponseType<CustomerDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -25,6 +28,7 @@ public sealed class CustomersController(ICustomerService customers, IBookingServ
         => Ok(await customers.GetAsync(id, ct));
 
     /// <summary>Створити глядача.</summary>
+    [RequirePermission(Permissions.Bookings.Create)]
     [HttpPost]
     [ProducesResponseType<CustomerDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -36,6 +40,7 @@ public sealed class CustomersController(ICustomerService customers, IBookingServ
     }
 
     /// <summary>Оновити глядача (потрібен RowVersion з GET — оптимістична конкурентність).</summary>
+    [RequirePermission(Permissions.Bookings.Update)]
     [HttpPut("{id:long}")]
     [ProducesResponseType<CustomerDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -45,6 +50,7 @@ public sealed class CustomersController(ICustomerService customers, IBookingServ
         => Ok(await customers.UpdateAsync(id, input, ct));
 
     /// <summary>Видалити глядача (м'яке видалення).</summary>
+    [RequirePermission(Permissions.Bookings.Delete)]
     [HttpDelete("{id:long}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -56,6 +62,7 @@ public sealed class CustomersController(ICustomerService customers, IBookingServ
     }
 
     /// <summary>Бронювання глядача, нові спочатку.</summary>
+    [RequirePermission(Permissions.Bookings.Read)]
     [HttpGet("{id:long}/bookings")]
     [ProducesResponseType<PagedResultDto<BookingDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

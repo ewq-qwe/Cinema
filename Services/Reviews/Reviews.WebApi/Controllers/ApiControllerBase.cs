@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Reviews.WebApi.Controllers;
@@ -9,6 +10,7 @@ namespace Reviews.WebApi.Controllers;
 /// </summary>
 [ApiController]
 [Produces("application/json")]
+[Authorize]   // Лаб. 09: усі ендпоінти Відгуків — лише з валідним JWT (Auth Service / IdentityServer / Keycloak); без токена → 401
 public abstract class ApiControllerBase : ControllerBase
 {
     private ISender? _mediator;

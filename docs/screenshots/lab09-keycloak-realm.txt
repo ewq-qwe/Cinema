@@ -1,0 +1,45 @@
+# Лаб. 09 — realm CinemaRealm у Keycloak після `pulumi up` (Admin REST API)
+
+Realm: CinemaRealm (Кінотеатр «Кадр»), registrationAllowed=True, resetPasswordAllowed=True, rememberMe=True, accessTokenLifespan=900 s
+
+Realm roles: admin, default-roles-cinemarealm, guest, manager, offline_access, service-reader, uma_authorization, user
+
+Clients:
+  booking-api          public=False authorizationServices=True flows=['client_credentials'] pkce=-
+  catalog-api          public=False authorizationServices=True flows=['client_credentials'] pkce=-
+  cinema.aggregator    public=False authorizationServices=False flows=['client_credentials'] pkce=-
+  cinema.cli           public=True authorizationServices=False flows=['password'] pkce=-
+  cinema.postman       public=False authorizationServices=False flows=['authorization_code'] pkce=S256
+  cinema.swagger       public=True authorizationServices=False flows=['authorization_code'] pkce=S256
+  payments-api         public=False authorizationServices=True flows=['client_credentials'] pkce=-
+
+Resource Server booking-api:
+  scopes: bookings:approve, bookings:create, bookings:delete, bookings:read, bookings:update
+  resources: bookings
+  permission bookings:approve permission  ← role-admin, role-manager
+  permission bookings:create permission   ← role-admin, role-user
+  permission bookings:delete permission   ← role-admin
+  permission bookings:read permission     ← role-admin, role-manager, role-user
+  permission bookings:update permission   ← role-admin, role-manager
+
+Resource Server catalog-api:
+  scopes: movies:create, movies:delete, movies:publish, movies:read, movies:update
+  resources: movies
+  permission movies:create permission     ← role-admin
+  permission movies:delete permission     ← role-admin
+  permission movies:publish permission    ← role-admin, role-manager
+  permission movies:read permission       ← role-admin, role-guest, role-manager, role-user
+  permission movies:update permission     ← role-admin, role-manager
+
+Resource Server payments-api:
+  scopes: payments:process, payments:read, payments:refund
+  resources: payments
+  permission payments:process permission  ← role-admin
+  permission payments:read permission     ← role-admin
+  permission payments:refund permission   ← role-admin
+
+Users:
+  alice.admin    emailVerified=True roles=['admin']
+  bob.user       emailVerified=True roles=['user']
+  gina.guest     emailVerified=True roles=['guest']
+  john.manager   emailVerified=True roles=['manager']

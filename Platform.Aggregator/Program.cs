@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 using Platform.Aggregator.Caching;
 using Grpc.Health.V1;
 using Grpc.Net.ClientFactory;
+using Duende.AccessTokenManagement;
+using Platform.ServiceDefaults.Security;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Platform.Aggregator.Clients;
 using Platform.Aggregator.HealthChecks;
@@ -15,6 +17,27 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();   // Serilog, OpenTelemetry, service discovery, resilience + CorrelationIdHandler для HttpClient
 
+// ---------- Лаб. 09: OAuth 2.0 Client Credentials (service-to-service) ----------
+// Aggregator автентифікується в IdentityServer як клієнт aggregator_service (POST /connect/token, grant_type=client_credentials)
+// і додає access token (scopes bookings.read movies.read reviews.read, БЕЗ user context — без sub) до кожного виклику сервісів.
+// Токен кешується й оновлюється до закінчення строку дії (Duende.AccessTokenManagement), а не запитується на кожен виклик.
+var identityServer = builder.Configuration["Authentication:IdentityServer:Authority"] ?? "http://localhost:5010";
+var serviceClient = ClientCredentialsClientName.Parse("identityserver.aggregator");
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddClientCredentialsTokenManagement()
+    .AddClient(serviceClient, client =>
+    {
+        client.TokenEndpoint = new Uri($"{identityServer.TrimEnd('/')}/connect/token");
+        client.ClientId = ClientId.Parse(builder.Configuration["Authentication:IdentityServer:ClientId"] ?? "aggregator_service");
+        client.ClientSecret = ClientSecret.Parse(builder.Configuration["Authentication:IdentityServer:ClientSecret"] ?? "aggregator_secret");
+        client.Scope = Scope.Parse("bookings.read movies.read reviews.read");
+    });
+
+// Вхідні запити (через Gateway): JWT будь-якого з трьох IdP; audience не перевіряється — Aggregator не є Resource Server,
+// права на дані перевіряють самі сервіси, до яких він звертається
+builder.AddPlatformAuthentication(new PlatformAuthOptions(IdentityServerAudience: null, KeycloakAudience: null));
+builder.Services.AddAuthorization();
+
 // ---------- Лаб. 06: типізовані gRPC-клієнти (згенеровані з .proto сервісів) ----------
 // "_grpc." — іменований endpoint ресурсу AppHost з HTTP/2 (h2c); решту адреси підставляє service discovery.
 // Фабрика gRPC-клієнтів будує їх на IHttpClientFactory, тож діють налаштування ServiceDefaults:
@@ -22,20 +45,24 @@ builder.AddServiceDefaults();   // Serilog, OpenTelemetry, service discovery, re
 // Лаб. 07: для кожного клієнта стандартний обробник з ServiceDefaults ЗАМІНЕНО (RemoveAllResilienceHandlers → власний)
 // за профілем критичності сервісу: Каталог — критичний, Бронювання — основний, Відгуки — некритичні (README, Лаб. 07).
 // gRPC-клієнти отримують ще й retry-політику каналу за gRPC-статусами (UNAVAILABLE тощо): HTTP-обробник їх не бачить.
+// Лаб. 09: AddClientCredentialsTokenHandler — Bearer-токен Client Credentials у кожному виклику (gRPC-метадані authorization)
 builder.Services.AddGrpcClient<Booking.Grpc.BookingService.BookingServiceClient>(o => o.Address = new("http://_grpc.booking-api"))
-    .AddPlatformResilience(ResilienceProfile.Standard, idempotentPost: true).AddGrpcRetryPolicy(ResilienceProfile.Standard);
+    .AddPlatformResilience(ResilienceProfile.Standard, idempotentPost: true).AddGrpcRetryPolicy(ResilienceProfile.Standard)
+    .AddClientCredentialsTokenHandler(serviceClient);
 builder.Services.AddGrpcClient<Catalog.Grpc.CatalogService.CatalogServiceClient>(o => o.Address = new("http://_grpc.catalog-api"))
-    .AddPlatformResilience(ResilienceProfile.Critical, idempotentPost: true).AddGrpcRetryPolicy(ResilienceProfile.Critical);
+    .AddPlatformResilience(ResilienceProfile.Critical, idempotentPost: true).AddGrpcRetryPolicy(ResilienceProfile.Critical)
+    .AddClientCredentialsTokenHandler(serviceClient);
 builder.Services.AddGrpcClient<Reviews.Grpc.ReviewsService.ReviewsServiceClient>(o => o.Address = new("http://_grpc.reviews-api"))
-    .AddPlatformResilience(ResilienceProfile.NonCritical, idempotentPost: true).AddGrpcRetryPolicy(ResilienceProfile.NonCritical);
+    .AddPlatformResilience(ResilienceProfile.NonCritical, idempotentPost: true).AddGrpcRetryPolicy(ResilienceProfile.NonCritical)
+    .AddClientCredentialsTokenHandler(serviceClient);
 
 // ---------- Typed HttpClients (Лаб. 05) — лишено для порівняння затримок HTTP і gRPC (?transport=http) ----------
 builder.Services.AddHttpClient<BookingClient>(c => c.BaseAddress = new("https+http://booking-api"))
-    .AddPlatformResilience(ResilienceProfile.Standard);
+    .AddPlatformResilience(ResilienceProfile.Standard).AddClientCredentialsTokenHandler(serviceClient);
 builder.Services.AddHttpClient<CatalogClient>(c => c.BaseAddress = new("https+http://catalog-api"))
-    .AddPlatformResilience(ResilienceProfile.Critical);
+    .AddPlatformResilience(ResilienceProfile.Critical).AddClientCredentialsTokenHandler(serviceClient);
 builder.Services.AddHttpClient<ReviewsClient>(c => c.BaseAddress = new("https+http://reviews-api"))
-    .AddPlatformResilience(ResilienceProfile.NonCritical);
+    .AddPlatformResilience(ResilienceProfile.NonCritical).AddClientCredentialsTokenHandler(serviceClient);
 
 // ---------- Лаб. 07: бізнес-метрики агрегатора ----------
 builder.Services.AddSingleton<AggregatorMetrics>();
@@ -107,6 +134,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();   // Лаб. 09
+app.UseAuthorization();
 app.MapControllers();
 app.MapDefaultEndpoints();
 app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();

@@ -27,6 +27,9 @@ public class Movie
 
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
+
+    /// <summary>Лаб. 09: коли фільм опубліковано в афіші (дія publish, permission movies:publish). null — ще не опубліковано.</summary>
+    public DateTime? PublishedAt { get; private set; }
     public byte[] RowVersion { get; private set; } = [];          // оптимістична конкурентність
 
     public MovieDetail? Detail { get; private set; }               // 1:1
@@ -130,6 +133,17 @@ public class Movie
                      ?? throw new DomainException("Такого запису в титрах немає.");
         _credits.Remove(credit);
         Touch();
+    }
+
+    /// <summary>Опублікувати фільм в афіші. Повторна публікація нічого не змінює (ідемпотентно); архівний — не можна.</summary>
+    /// <returns>true — фільм опубліковано щойно; false — уже був опублікований.</returns>
+    public bool Publish()
+    {
+        EnsureNotArchived();
+        if (PublishedAt is not null) return false;
+        PublishedAt = DateTime.UtcNow;
+        Touch();
+        return true;
     }
 
     /// <summary>Архівування (м'яке видалення): фільм зникає з каталогу, але історія зберігається.</summary>

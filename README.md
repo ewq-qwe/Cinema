@@ -7,6 +7,8 @@
 * **Лаб. 05** — усі три сервіси в одній платформі .NET Aspire: ServiceDefaults (Serilog + OpenTelemetry + CorrelationId), API Gateway на YARP, Aggregator: розділ «Лаб. 05».
 * **Лаб. 06** — gRPC між Aggregator і сервісами, дворівневий кеш (IMemoryCache + Redis), кеш агрегованих відповідей, метрики кешу: розділ «Лаб. 06».
 * **Лаб. 07** — resilience-політики Polly за критичністю сервісів, retry gRPC-каналу, бізнес-метрики, liveness / readiness health checks (SQL Server, MongoDB, Redis, gRPC Health Protocol): розділ «Лаб. 07».
+* **Лаб. 08** — подієва архітектура на RabbitMQ: Каталог публікує integration events через transactional outbox, Бронювання й Відгуки оновлюють копії даних (політика дублювання з Лаб. 01); ідемпотентні споживачі, повтори, DLQ, трасування через брокер: розділ «Лаб. 08».
+* **Лаб. 09** — аутентифікація та авторизація трьома способами: власний Auth Service (ASP.NET Identity + JWT, refresh rotation), Duende IdentityServer (Authorization Code + PKCE, Client Credentials), Keycloak з realm як кодом (Pulumi) і permission-based авторизацією [RequirePermission] на кожному ендпоінті: розділ «Лаб. 09» в кінці файлу.
 
 **Домен.** Кінотеатр «Кадр» (вигаданий, 2 зали) продає квитки онлайн. Глядачі дивляться афішу, бронюють і оплачують місця на сеанс, а після перегляду пишуть відгуки й обговорюють фільми. Адміністратор веде каталог фільмів і розклад.
 
@@ -43,11 +45,16 @@ scripts/deploy.ps1         розгортання всіх трьох БД од�
 Platform.slnx              одне рішення на всю платформу
 Platform.AppHost/          оркестрація .NET Aspire (AppHost.cs): SQL Server, MongoDB, Redis і RabbitMQ з томами, сервіси, Aggregator, Gateway
 Platform.ServiceDefaults/  спільні налаштування (Лаб. 05): Serilog, OpenTelemetry, CorrelationId, health checks, service discovery
-Platform.EventBus/         шина подій (Лаб. 08): RabbitMQ — підключення, топологія, publisher, базовий consumer, контракти подій (+ Platform.EventBus.Tests) — єдина точка входу (http://localhost:5000)
+Platform.EventBus/         шина подій (Лаб. 08): RabbitMQ — підключення, топологія, publisher, базовий consumer, контракти подій (+ Platform.EventBus.Tests)
+Platform.IdentityServer/   Duende IdentityServer (Лаб. 09): Config.cs (clients, scopes, resources), Quickstart UI, міграції трьох контекстів
+Platform.ApiGateway/       API Gateway на YARP — єдина точка входу (http://localhost:5000); Лаб. 09: валідація JWT до проксіювання, X-User-Id
 Platform.Aggregator/       Aggregator Pattern: gRPC-клієнти трьох сервісів, кеш агрегатів у Redis, Resilience/ (Polly), HealthChecks/, Metrics/ (+ Platform.Aggregator.Tests)
 Services/Booking/          мікросервіс «Бронювання» (Проєкт №1, Лаб. 02): Booking.Api (+ Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/) · Booking.Bll · Booking.Dal (+ Migrations/) · Booking.Domain · Booking.Tests
 Services/Catalog/          мікросервіс «Каталог» (Проєкт №2, Лаб. 03): Catalog.Api (+ Dockerfile, Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/) · Catalog.Bll (+ Caching/, IntegrationEvents/) · Catalog.Dal (+ IntegrationEventLog/) · Catalog.Domain · Catalog.Tests
+Services/Auth/             Auth Service (Лаб. 09): Auth.Api (ASP.NET Identity + JWT, Migrations/) · Auth.Tests
+Services/Payments/         демо-сервіс платежів (Лаб. 09): Payments.Api — permission-based авторизація, доступ лише admin
 Services/Reviews/          мікросервіс «Відгуки» (Проєкт №3, Лаб. 04): Reviews.Domain · Reviews.Application (+ Common/Caching/) · Reviews.Infrastructure · Reviews.WebApi (+ Protos/, Grpc/, Metrics/, HealthChecks/, IntegrationEvents/) · Reviews.Tests
+infra/keycloak/            Pulumi-проєкт (Лаб. 09): realm CinemaRealm, resource servers зі scopes, ролі, clients, тестові користувачі
 ```
 
 | Артефакт | Файл |
@@ -1394,3 +1401,229 @@ Exchange `catalog-events` (topic) і bindings: `movie.*` → booking, `movie.ren
 Метрика `messaging.consumed` з результатами `ack` / `retry` / `dead_letter`:
 
 ![Метрики шини](docs/screenshots/lab08-metrics-messaging.jpg)
+
+## Лаб. 09 — аутентифікація та авторизація: Identity + JWT, IdentityServer, Keycloak + Pulumi
+
+Платформу захищено трьома Identity Provider-ами (прогресія складності, а не вибір одного). Єдиною точкою входу лишається Gateway.
+
+| Підхід | Де | Хто видає токен | Як сервіс його перевіряє |
+|---|---|---|---|
+| ASP.NET Identity + JWT | [`Services/Auth/Auth.Api`](Services/Auth/Auth.Api), база `IdentityDb` | `POST /auth/login` | HMAC-SHA256, спільний секрет (параметр AppHost `jwt-secret`), `iss = cinema-auth` |
+| Duende IdentityServer | [`Platform.IdentityServer`](Platform.IdentityServer), окремий SQL Server `identityserver-sql` → `IdentityServerDb` | `/connect/token` (Authorization Code, Client Credentials) | `Authority = http://localhost:5010`, ключі з `/.well-known/openid-configuration`, `Audience = booking_api` … |
+| Keycloak + Pulumi | ресурс `keycloak` в AppHost; realm описано в [`infra/keycloak`](infra/keycloak) | realm `CinemaRealm`; RPT з `authorization.permissions` | `AddKeycloakJwtBearer` (service discovery Aspire), `Audience = booking-api` … |
+
+```mermaid
+flowchart LR
+    C["Клієнт / Postman"] -->|Bearer JWT| G["gateway :5000<br/>JWT validation + X-User-Id"]
+    G -->|/auth/**, /users/**| A["auth-api<br/>Identity + JWT"]
+    G -->|/api/bookings …| B["booking-api"]
+    G -->|/api/movies …| K["catalog-api"]
+    G -->|/api/payments| P["payments-api"]
+    G --> AG["aggregator"]
+    AG -->|"gRPC + токен Client Credentials"| B & K
+    AG -. "/connect/token" .-> IS["identityserver :5010"]
+    A --> IDB[("IdentityDb")]
+    IS --> ISDB[("IdentityServerDb<br/>окремий SQL Server")]
+    PU["pulumi up"] --> KC["keycloak :8080<br/>CinemaRealm"]
+```
+
+**Один сервіс — три схеми.** [`PlatformAuthExtensions.AddPlatformAuthentication`](Platform.ServiceDefaults/Security/PlatformAuthExtensions.cs) реєструє `AuthService`, `IdentityServer` і `Keycloak`. Схема-диспетчер `Bearer` за claim `iss` токена пересилає перевірку в потрібну. Мікросервіс НЕ звертається до IdP на кожен запит:
+- секрет Auth Service йому відомий;
+- ключі IdentityServer і Keycloak завантажуються один раз із discovery document і кешуються.
+
+### Частина 1. ASP.NET Identity + JWT
+
+- **Identity.** `AddIdentity<ApplicationUser, IdentityRole>`:
+  - пароль ≥ 8 символів, цифра, великі й малі літери;
+  - lockout після 5 невдалих спроб на 15 хв;
+  - `RequireConfirmedEmail`.
+- **Міграція** [`InitialIdentity`](Services/Auth/Auth.Api/Migrations) створює `AspNetUsers`, `AspNetRoles`, `AspNetUserRoles`, `AspNetUserTokens` … і `RefreshTokens`. Застосовується під час старту.
+- **[`JwtTokenService`](Services/Auth/Auth.Api/Services/JwtTokenService.cs).**
+  - Access token живе **15 хв** і містить claims `sub`, `unique_name`, `email`, `role[]`, `jti`.
+  - Refresh token живе **7 днів**: 64 випадкові байти. У БД зберігається лише SHA-256 (дати створення, закінчення, відкликання, IP).
+- **Ротація** ([`RefreshTokenService`](Services/Auth/Auth.Api/Services/RefreshTokenService.cs)): при `/auth/refresh-token` старий токен отримує `RevokedAt` + `ReplacedByTokenHash`, і видається новий. **Повторне використання відкликаного токена** означає викрадення: відкликаються ВСІ активні токени користувача.
+- **Де живуть токени:** refresh — у cookie `HttpOnly`, `SameSite=Strict`, `Path=/auth`; access — у тілі відповіді.
+- **Ендпоінти** (таблиця 2 методички, [`AuthController`](Services/Auth/Auth.Api/Controllers/AuthController.cs), [`UsersController`](Services/Auth/Auth.Api/Controllers/UsersController.cs)):
+  - `register`, `login`, `refresh-token`, `revoke-token`, `logout`;
+  - `verify-email`, `resend-verification`, `forgot-password`, `reset-password`, `change-password`;
+  - `/users`: Admin — `[Authorize(Roles = "Admin")]`; owner — `sub` з токена = `{id}` або Admin.
+- **Одноразові токени** email і скидання пароля:
+  - строк дії — 3 год;
+  - після підтвердження email і після скидання пароля змінюється security stamp, тож повторне використання дає 400;
+  - після скидання і зміни пароля відкликаються всі refresh tokens.
+- **Листи:** mock [`DevEmailSender`](Services/Auth/Auth.Api/Services/EmailSender.cs) — лог + `GET /auth/dev/outbox` (лише Development).
+- **Ролі** `User` і `Admin` створюються під час старту. Адміністратор `admin@cinema.local` має пароль із параметра `seed-user-password`.
+- **Gateway** ([`Program.cs`](Platform.ApiGateway/Program.cs), [`appsettings.json`](Platform.ApiGateway/appsettings.json)):
+  - маршрути `/auth/**` (anonymous) і `/users/**` → `auth-api`;
+  - на всіх маршрутах API — `AuthorizationPolicy: default`, тож JWT валідується **до** проксіювання, і запит без токена отримує 401 ще в Gateway;
+  - `Authorization` передається далі (сервіси валідують незалежно), а YARP transform додає `X-User-Id` з `sub` (підроблений клієнтом заголовок прибирається).
+- **Мікросервіси:**
+  - `AddPlatformAuthentication` + `[Authorize]` / `[RequirePermission]`;
+  - claims у бізнес-логіці — `GET /api/bookings`: звичайний користувач бачить лише **власні** бронювання (глядач з `email` токена), персонал (є `bookings:update`) — будь-якого глядача.
+
+### Частина 2. Duende IdentityServer (OAuth 2.0 / OIDC)
+
+- **Сервер:** `AddIdentityServer().AddAspNetIdentity<ApplicationUser>().AddConfigurationStore(...).AddOperationalStore(...)` на окремому SQL Server ([`Program.cs`](Platform.IdentityServer/Program.cs)).
+- **Міграції трьох контекстів** — [`Data/Migrations`](Platform.IdentityServer/Data/Migrations):
+  - `PersistedGrantDb` — grants, keys;
+  - `ConfigurationDb` — Clients, ApiResources, ApiScopes, IdentityResources;
+  - `ApplicationDb` — ASP.NET Identity.
+
+  Конфігурацію з [`Config.cs`](Platform.IdentityServer/Config.cs) [`SeedData`](Platform.IdentityServer/SeedData.cs) переносить у БД.
+- **Quickstart UI** (`Pages/`, `wwwroot/`) — з офіційного шаблону `duende-is-aspid`: логін, consent, logout, grants.
+- **ApiResources:** `booking_api`, `catalog_api`, `reviews_api`, `payments_api`.
+- **ApiScopes** (fine-grained): `bookings.read / .write`, `movies.read / .write`, `reviews.*`, `payments.*`.
+- **IdentityResources:** `openid`, `profile`, `email`, `roles`.
+- **Clients:**
+
+  | Client | Flow | Деталі |
+  |---|---|---|
+  | `postman` | Authorization Code | confidential, секрет, PKCE, `offline_access` |
+  | `aggregator_service` | Client Credentials | секрет — параметр AppHost `aggregator-client-secret`; scopes `bookings.read movies.read reviews.read` |
+  | `swagger` | Authorization Code | **public**, `RequireClientSecret = false`, `RequirePkce = true` |
+- **Мікросервіси:** `AddJwtBearer` з `Authority` = IdentityServer і `Audience` = свій ApiResource.
+  - Permission ендпоінта покривається scope: `*:read` ← `*.read`, будь-яка зміна ← `*.write` ([`Permissions.OAuthScopeFor`](Platform.ServiceDefaults/Security/Permissions.cs)).
+  - gRPC-сервіси мають scope-based політику: `[Authorize(Policy = "bookings.read")]` і т. ін.
+- **Aggregator** ([`Program.cs`](Platform.Aggregator/Program.cs)): `Duende.AccessTokenManagement` отримує токен Client Credentials, кешує його й додає `AddClientCredentialsTokenHandler` до кожного gRPC- і HTTP-клієнта.
+- **Ліцензія:** Duende IdentityServer 8 безкоштовний у Community Edition (дохід < 1 млн USD). Без ключа він працює в development-режимі; у лозі є попередження.
+
+### Частина 3. Keycloak + Pulumi (Infrastructure as Code)
+
+- **Keycloak — траєкторія Б.** `builder.AddKeycloak("keycloak", 8080).WithDataVolume("cinema-keycloak-data")` (пакет `Aspire.Hosting.Keycloak`, поки preview). Сервіси отримують `WithReference(keycloak)` і `AddKeycloakJwtBearer("keycloak", "CinemaRealm", …)`.
+- **[`infra/keycloak`](infra/keycloak)** — Pulumi-проєкт на C# (`Pulumi.Keycloak`):
+
+  | Файл | Що описує |
+  |---|---|
+  | [`Program.cs`](infra/keycloak/Program.cs) | realm `CinemaRealm` (`RegistrationAllowed`, `ResetPasswordAllowed`, `RememberMe`, теми, access token 15 хв), realm-ролі `admin`, `manager`, `user`, `guest` |
+  | [`ResourceServers.cs`](infra/keycloak/ResourceServers.cs) | матриця з таблиць 6–7 |
+  | [`ClientFactory.cs`](infra/keycloak/ClientFactory.cs) | фабрика clients: `AuthorizationCode`, `ClientCredentials`, `ResourceServer`; audience mappers винесено в extension-метод `WithAudiences` |
+
+  Resource Server-и `booking-api`, `catalog-api`, `payments-api` створюються так:
+  - confidential client з Authorization Services, `ENFORCING`;
+  - **scopes** — повний набір з таблиці 6 (orders → bookings, products → movies);
+  - **resource**;
+  - **role policy** на кожну роль;
+  - **scope permission** на кожен scope — ролі, яким він дозволений (таблиця 7; `payments` — лише admin).
+
+  Clients:
+  - `cinema.postman` (Authorization Code + PKCE);
+  - `cinema.swagger` (public, PKCE);
+  - `cinema.aggregator` (Client Credentials + composite-роль `service-reader` з client-level ролей);
+  - `cinema.cli` (password grant — лише для автоматичної перевірки матриці).
+
+  Тестові користувачі (email підтверджено, ролі через `UserRoles`, тимчасовий пароль — параметр `temporaryPasswords`): `alice.admin`, `john.manager`, `bob.user`, `gina.guest`.
+
+  Outputs: `RealmUrl`, `TokenEndpoint`, `AdminConsoleUrl`, `ClientIds`, `ClientSecrets` (secret).
+- **Permissions у токені.** Користувач обмінює свій access token на **RPT** (`grant_type=urn:ietf:params:oauth:grant-type:uma-ticket`, `audience=booking-api`). Keycloak оцінює Permission Policies і кладе в токен:
+
+  ```json
+  "authorization": { "permissions": [ { "rsname": "bookings", "scopes": ["bookings:read", "bookings:update", "bookings:approve"] } ] }
+  ```
+
+  Це реальний RPT менеджера з [`lab09-decoded-jwt.json`](docs/screenshots/lab09-decoded-jwt.json).
+- **Permission-based авторизація** ([`PermissionAuthorization.cs`](Platform.ServiceDefaults/Security/PermissionAuthorization.cs)):
+  - `PermissionRequirement`;
+  - `PermissionAuthorizationHandler` читає `authorization.permissions` (Keycloak), `scope` (IdentityServer) або ролі (Auth Service, матриця [`Permissions.RoleMatrix`](Platform.ServiceDefaults/Security/Permissions.cs));
+  - атрибут `[RequirePermission("bookings:delete")]`.
+
+  Політика на кожен permission реєструється в `Program.cs` сервісу. Атрибут стоїть на **кожному** ендпоінті Бронювання (bookings, sessions, customers), Каталогу (movies, genres, people) і Payments. Без потрібного permission — **403**, а не 500.
+
+  Відповідність «orders / products» з методички нашим ендпоінтам:
+
+  | Методичка | Наш ендпоінт |
+  |---|---|
+  | `PUT /orders/{id}` | `POST /api/bookings/{id}/cancel` і `…/pay` (`bookings:update`) |
+  | `POST /orders/{id}/approve` | `POST /api/bookings/{id}/check-in` (підтвердити вхід, `bookings:approve`) |
+  | `DELETE /orders/{id}` | адміністративне анулювання (`bookings:delete`) |
+  | `POST /products/{id}/publish` | `POST /api/movies/{id}/publish` (нове поле `PublishedAt`, міграція `Lab09_MoviePublishedAt`) |
+
+**Розгортання realm:**
+```powershell
+cd infra\keycloak
+pulumi login --local
+$env:PULUMI_CONFIG_PASSPHRASE = "<будь-яка фраза для локального стеку>"
+$env:KEYCLOAK_PASSWORD = "<Parameters:keycloak-password з: dotnet user-secrets list --project ..\..\Platform.AppHost>"
+pulumi stack select dev --create
+pulumi preview      # 79 ресурсів: realm, ролі, resource servers, scopes, policies, permissions, clients, users
+pulumi up
+pulumi stack output
+pulumi destroy      # прибрати після демонстрації
+```
+
+### Секрети й запуск
+
+Секрети — параметри AppHost: `jwt-secret`, `aggregator-client-secret`, `seed-user-password`, `keycloak-password`, `sql-password`. Aspire генерує їх при першому запуску (`GenerateParameterDefault`, `persist: true`) і зберігає в user-secrets AppHost, тож у репозиторії секретів немає. Подивитися їх можна так: `dotnet user-secrets list --project Platform.AppHost`.
+
+Нові ресурси Dashboard: `auth-api`, `payments-api`, `identityserver`, `identityserver-sql`, `keycloak`.
+
+### Самоперевірка
+
+Повний вивід: [`lab09-verification.log`](docs/screenshots/lab09-verification.log). Скрипт іде через Gateway.
+
+| Перевірка | Результат |
+|---|---|
+| запит без токена через Gateway | ✅ `GET /api/movies` → **401** |
+| реєстрація, login до підтвердження email | ✅ 201, потім login → **403** «Email не підтверджено» |
+| підтвердження email одноразове | ✅ `verify-email` → 204, вдруге тим самим токеном → **400** |
+| login: access у тілі, refresh у cookie | ✅ 200; cookie `HttpOnly; path=/auth`; claims `sub`, `unique_name`, `email`, `role=User`, строк життя **900 с** |
+| refresh rotation і повторне використання | ✅ refresh → 200 з новим cookie; старим токеном → **401** + усі сесії відкликано; історія `/users/{id}/refresh-tokens`: 3 записи, 1 активний |
+| скидання пароля одноразове, відкликає сесії | ✅ forgot → 202, reset → 204, тим самим токеном → **400**; refresh після скидання → 401 |
+| ролі: User до admin-ендпоінта | ✅ `GET /users` User → **403**, Admin → 200; призначення / зняття ролі Admin → 204 |
+| Client Credentials без user context | ✅ токен `aggregator_service`: **немає `sub`**, `scope = bookings.read movies.read reviews.read`, `aud = booking_api catalog_api reviews_api`; `GET /api/movies/1` → 200, `DELETE /api/movies/{id}` → **403** (немає `movies.write`) |
+| Aggregator через Client Credentials | ✅ `GET /api/aggregator/movies/1/full` → 200 без попереджень (gRPC до сервісів зі scope-політикою) |
+| Authorization Code + PKCE (Postman, alice) | ✅ логін на сторінці Quickstart UI → code → `/connect/token` 200; `GET /api/bookings/1` → 200 |
+| public client без PKCE | ✅ `swagger` без `code_challenge` → редірект на сторінку помилки IdentityServer (запит відхилено) |
+| `pulumi preview` / `up` | ✅ 79 ресурсів ([вивід](docs/screenshots/lab09-pulumi-preview-up.txt), [знімок realm](docs/screenshots/lab09-keycloak-realm.txt)) |
+| manager: PUT /orders → 200, DELETE → 403 | ✅ таблиця нижче: `cancel` (bookings:update) → 404 (доступ є, бронювання 999999 немає), `DELETE` → **403** |
+| user до payments | ✅ **403** на всі три ендпоінти |
+
+**Матриця доступів — фактичні коди відповідей** (Keycloak RPT через Gateway; 403 — заборонено permission; 200 / 400 / 404 — permission є, далі звичайна бізнес-валідація: неіснуючий Id 999999 або порожнє тіло):
+
+| Endpoint | Permission | admin | manager | user | guest |
+|---|---|---|---|---|---|
+| `GET /api/bookings` | `bookings:read` | 200 | 200 | 200 | 403 |
+| `POST /api/bookings` | `bookings:create` | 400 | 403 | 400 | 403 |
+| `POST /api/bookings/{id}/cancel` (update) | `bookings:update` | 404 | 404 | 403 | 403 |
+| `DELETE /api/bookings/{id}` | `bookings:delete` | 404 | 403 | 403 | 403 |
+| `POST /api/bookings/{id}/check-in` (approve) | `bookings:approve` | 404 | 404 | 403 | 403 |
+| `GET /api/movies` | `movies:read` | 200 | 200 | 200 | 200 |
+| `POST /api/movies` | `movies:create` | 400 | 403 | 403 | 403 |
+| `PUT /api/movies/{id}` | `movies:update` | 400 | 400 | 403 | 403 |
+| `DELETE /api/movies/{id}` | `movies:delete` | 404 | 403 | 403 | 403 |
+| `POST /api/movies/{id}/publish` | `movies:publish` | 404 | 404 | 403 | 403 |
+| `GET /api/payments` | `payments:read` | 200 | 403 | 403 | 403 |
+| `POST /api/payments/process` | `payments:process` | 200 | 403 | 403 | 403 |
+| `POST /api/payments/refund` | `payments:refund` | 404 | 403 | 403 | 403 |
+
+Таблиця збігається з таблицями 3.3.1–3.3.3 методички.
+
+**Декодовані JWT** ([`lab09-decoded-jwt.json`](docs/screenshots/lab09-decoded-jwt.json)):
+- Auth Service — ролі `User` / `Admin`;
+- IdentityServer Client Credentials — без `sub`;
+- IdentityServer Authorization Code — `sub`, ролі, scopes;
+- Keycloak manager RPT — `authorization.permissions`.
+
+**Postman:** [`docs/postman/Cinema-Lab09.postman_collection.json`](docs/postman/Cinema-Lab09.postman_collection.json). 46 запитів:
+- register / verify / login / refresh / revoke / logout / reset / change, `/users`;
+- Client Credentials;
+- Authorization Code + PKCE (вкладка Authorization → Get New Access Token);
+- Keycloak: login → RPT для кожного Resource Server → 13 ендпоінтів матриці.
+
+**Тести** (усього 133): **Auth 20** — нові:
+- access 15 хв і claims, зіпсований підпис;
+- refresh 7 днів і лише хеш у БД;
+- ротація, повторне використання відкликаного токена;
+- permissions для Keycloak RPT, IdentityServer scopes, ролей Auth Service;
+- вибір схеми за `iss`.
+
+Решта без змін: Booking 20, Catalog 35, Reviews 36, Aggregator 13, EventBus 9.
+
+### Знімки екрана (Лаб. 09)
+
+Ресурси разом з `auth-api`, `identityserver`, `identityserver-sql`, `keycloak`, `payments-api`:
+
+![Ресурси](docs/screenshots/lab09-resources.jpg)
+
+Quickstart UI IdentityServer — сторінка входу Authorization Code Flow:
+
+![Логін IdentityServer](docs/screenshots/lab09-identityserver-login.jpg)
