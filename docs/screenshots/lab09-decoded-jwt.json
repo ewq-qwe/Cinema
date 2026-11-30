@@ -1,0 +1,130 @@
+{
+  "auth_service_user": {
+    "aud": "cinema-platform",
+    "iss": "cinema-auth",
+    "exp": 1796058169,
+    "iat": 1796057269,
+    "nbf": 1796057269,
+    "sub": "a654f821-5f9e-407a-8c47-f86865bcdfde",
+    "unique_name": "viewer241582",
+    "email": "viewer241582@cinema.local",
+    "jti": "cfae642e-cb6f-4147-9f39-b1d73c060aa3",
+    "role": "User"
+  },
+  "auth_service_admin": {
+    "aud": "cinema-platform",
+    "iss": "cinema-auth",
+    "exp": 1796058171,
+    "iat": 1796057271,
+    "nbf": 1796057271,
+    "sub": "c3bdefe0-587b-4779-8ef4-96b2ffbe6bca",
+    "unique_name": "admin",
+    "email": "admin@cinema.local",
+    "jti": "03789e8e-ff9a-40ed-a744-f4c2b32e4ed5",
+    "role": [
+      "Admin",
+      "User"
+    ]
+  },
+  "identityserver_client_credentials": {
+    "iss": "http://localhost:5010",
+    "nbf": 1796057273,
+    "iat": 1796057273,
+    "exp": 1796058173,
+    "aud": [
+      "booking_api",
+      "catalog_api",
+      "reviews_api"
+    ],
+    "scope": [
+      "bookings.read",
+      "movies.read",
+      "reviews.read"
+    ],
+    "client_id": "aggregator_service",
+    "jti": "0D31ADFB924B5CE83FD27E3336024383"
+  },
+  "identityserver_authorization_code_alice": {
+    "iss": "http://localhost:5010",
+    "nbf": 1796057275,
+    "iat": 1796057275,
+    "exp": 1796058175,
+    "aud": [
+      "booking_api",
+      "catalog_api",
+      "payments_api"
+    ],
+    "scope": [
+      "openid",
+      "profile",
+      "roles",
+      "bookings.read",
+      "bookings.write",
+      "movies.read",
+      "movies.write",
+      "payments.read"
+    ],
+    "amr": [
+      "pwd"
+    ],
+    "client_id": "postman",
+    "sub": "88fe144c-a70c-4223-a34c-799622161877",
+    "auth_time": 1796057274,
+    "idp": "local",
+    "role": [
+      "User",
+      "Admin"
+    ],
+    "sid": "330C84C4DD9CB2F237A9B4DBBFF26DAA",
+    "jti": "B5F20125014DAC5B9A13B3AD088D8944"
+  },
+  "keycloak_manager_rpt_booking_api": {
+    "exp": 1796058177,
+    "iat": 1796057277,
+    "jti": "ntrtna:a3c87e9f-5d2f-2d2c-f68b-4d1d7a36f1be",
+    "iss": "http://localhost:8080/realms/CinemaRealm",
+    "aud": "booking-api",
+    "sub": "440c6c24-0106-4e78-9086-834888c81012",
+    "typ": "Bearer",
+    "azp": "cinema.cli",
+    "sid": "obUGAfhnpvdbH7t6xbDbAAjf",
+    "acr": "1",
+    "realm_access": {
+      "roles": [
+        "manager",
+        "offline_access",
+        "uma_authorization",
+        "default-roles-cinemarealm"
+      ]
+    },
+    "resource_access": {
+      "account": {
+        "roles": [
+          "manage-account",
+          "manage-account-links",
+          "view-profile"
+        ]
+      }
+    },
+    "authorization": {
+      "permissions": [
+        {
+          "scopes": [
+            "bookings:read",
+            "bookings:update",
+            "bookings:approve"
+          ],
+          "rsid": "0e1fbf85-df80-4e6e-bfb8-cb390be69a2c",
+          "rsname": "bookings"
+        }
+      ]
+    },
+    "scope": "email profile",
+    "email_verified": true,
+    "name": "Іван Менеджер",
+    "preferred_username": "john.manager",
+    "given_name": "Іван",
+    "family_name": "Менеджер",
+    "email": "john.manager@cinema.local"
+  }
+}

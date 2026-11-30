@@ -1,0 +1,13 @@
+name: cinema-keycloak
+runtime: dotnet
+description: >-
+  Лаб. 09, Частина 3 — Keycloak як Infrastructure as Code: realm CinemaRealm, Resource Servers (booking-api, catalog-api,
+  payments-api) зі scopes і Permission Policies, ролі admin / manager / user / guest, clients (Authorization Code, Client
+  Credentials) і тестові користувачі. Keycloak запускає Aspire (Platform.AppHost, ресурс keycloak, порт 8080).
+config:
+  keycloak:url:
+    value: http://localhost:8080
+  keycloak:clientId:
+    value: admin-cli
+  keycloak:username:
+    value: admin

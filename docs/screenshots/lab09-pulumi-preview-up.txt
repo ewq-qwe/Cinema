@@ -1,0 +1,319 @@
+# Лаб. 09 — pulumi preview / pulumi up / pulumi stack output (infra/keycloak, стек dev)
+
+## pulumi preview
+Previewing update (dev):
+    pulumi:pulumi:Stack cinema-keycloak-dev  running 'dotnet build -nologo D:\stud\.NET\project\infra\keycloak'
+@ previewing update....
+    pulumi:pulumi:Stack cinema-keycloak-dev    Определение проектов для восстановления...
+@ previewing update....
+    pulumi:pulumi:Stack cinema-keycloak-dev    Все проекты обновлены для восстановления.
+@ previewing update....
+    pulumi:pulumi:Stack cinema-keycloak-dev    CinemaKeycloak -> D:\stud\.NET\project\infra\keycloak\bin\Debug\net10.0\CinemaKeycloak.dll
+    pulumi:pulumi:Stack cinema-keycloak-dev  
+    pulumi:pulumi:Stack cinema-keycloak-dev  Сборка успешно завершена.
+    pulumi:pulumi:Stack cinema-keycloak-dev      Предупреждений: 0
+    pulumi:pulumi:Stack cinema-keycloak-dev  
+    pulumi:pulumi:Stack cinema-keycloak-dev  'dotnet build -nologo D:\stud\.NET\project\infra\keycloak' completed successfully
+@ previewing update.......
+
+@ previewing update......
+ +  pulumi:pulumi:Stack cinema-keycloak-dev create 'dotnet build -nologo D:\stud\.NET\project\infra\keycloak' completed successfully
+ +  pulumi:providers:keycloak keycloak create 
+@ previewing update....
+ +  keycloak:index:Realm cinema-realm create 
+ +  keycloak:openid:Client booking-api create 
+ +  keycloak:index:Role role-user create 
+ +  keycloak:openid:Client cinema.cli create 
+ +  keycloak:index:Role role-guest create 
+ +  keycloak:openid:Client payments-api create 
+ +  keycloak:openid:Client catalog-api create 
+ +  keycloak:index:Role role-admin create 
+ +  keycloak:openid:Client cinema.aggregator create 
+ +  keycloak:index:Role role-manager create 
+ +  keycloak:index:User user-alice.admin create 
+ +  keycloak:index:User user-bob.user create 
+ +  keycloak:index:User user-gina.guest create 
+ +  keycloak:index:User user-john.manager create 
+ +  keycloak:openid:Client cinema.postman create 
+ +  keycloak:openid:Client cinema.swagger create 
+ +  keycloak:index:Role booking-api-service-reader create 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-approve create 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-guest create 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-create create 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-delete create 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-read create 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-update create 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-user create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-catalog-api create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-booking-api create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-payments-api create 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-admin create 
+ +  keycloak:index:Role payments-api-service-reader create 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-read create 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-admin create 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-process create 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-guest create 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-user create 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-refund create 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-manager create 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-manager create 
+ +  keycloak:index:Role catalog-api-service-reader create 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-user create 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-publish create 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-update create 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-delete create 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-create create 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-read create 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-guest create 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-manager create 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-admin create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-booking-api create 
+ +  keycloak:index:UserRoles user-john.manager-roles create 
+ +  keycloak:index:UserRoles user-gina.guest-roles create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-booking-api create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.aggregator-aud-booking-api create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.aggregator-aud-catalog-api create 
+ +  keycloak:openid:ClientAuthorizationResource booking-api-resource create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-catalog-api create 
+ +  keycloak:index:UserRoles user-alice.admin-roles create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-payments-api create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-catalog-api create 
+ +  keycloak:index:UserRoles user-bob.user-roles create 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-payments-api create 
+ +  keycloak:openid:ClientAuthorizationResource payments-api-resource create 
+ +  keycloak:index:Role role-service-reader create 
+ +  keycloak:openid:ClientAuthorizationResource catalog-api-resource create 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-update create 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-delete create 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-approve create 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-read create 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-create create 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-refund create 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-read create 
+ +  keycloak:openid:ClientServiceAccountRealmRole aggregator-service-reader create 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-process create 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-create create 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-delete create 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-update create 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-publish create 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-read create 
+ +  pulumi:pulumi:Stack cinema-keycloak-dev create 
+Outputs:
+    AdminConsoleUrl: "http://localhost:8080/admin/master/console/#/CinemaRealm"
+    ClientIds      : "cinema.postman, cinema.swagger, cinema.aggregator, cinema.cli"
+    ClientSecrets  : [secret]
+    RealmUrl       : "http://localhost:8080/realms/CinemaRealm"
+    ResourceServers: "booking-api, catalog-api, payments-api"
+    TokenEndpoint  : "http://localhost:8080/realms/CinemaRealm/protocol/openid-connect/token"
+    Users          : "alice.admin (admin), john.manager (manager), bob.user (user), gina.guest (guest)"
+
+Resources:
+    + 79 to create
+
+
+## pulumi up
+Updating (dev):
+    pulumi:pulumi:Stack cinema-keycloak-dev  running 'dotnet build -nologo D:\stud\.NET\project\infra\keycloak'
+@ updating....
+    pulumi:pulumi:Stack cinema-keycloak-dev    Определение проектов для восстановления...
+@ updating....
+    pulumi:pulumi:Stack cinema-keycloak-dev    Все проекты обновлены для восстановления.
+@ updating....
+    pulumi:pulumi:Stack cinema-keycloak-dev    CinemaKeycloak -> D:\stud\.NET\project\infra\keycloak\bin\Debug\net10.0\CinemaKeycloak.dll
+    pulumi:pulumi:Stack cinema-keycloak-dev  
+    pulumi:pulumi:Stack cinema-keycloak-dev  Сборка успешно завершена.
+    pulumi:pulumi:Stack cinema-keycloak-dev      Предупреждений: 0
+    pulumi:pulumi:Stack cinema-keycloak-dev  'dotnet build -nologo D:\stud\.NET\project\infra\keycloak' completed successfully
+@ updating........
+
+@ updating......
+ +  pulumi:pulumi:Stack cinema-keycloak-dev creating (0s) 'dotnet build -nologo D:\stud\.NET\project\infra\keycloak' completed successfully
+ +  pulumi:providers:keycloak keycloak creating (0s) 
+ +  pulumi:providers:keycloak keycloak created (0.01s) 
+ +  keycloak:index:Realm cinema-realm creating (0s) 
+@ updating........
+ +  keycloak:index:Realm cinema-realm created (5s) 
+@ updating....
+ +  keycloak:openid:Client booking-api creating (0s) 
+ +  keycloak:index:Role role-admin creating (0s) 
+ +  keycloak:index:Role role-guest creating (0s) 
+ +  keycloak:index:Role role-user creating (0s) 
+ +  keycloak:openid:Client payments-api creating (0s) 
+ +  keycloak:index:Role role-manager creating (0s) 
+ +  keycloak:openid:Client catalog-api creating (0s) 
+ +  keycloak:openid:Client cinema.aggregator creating (0s) 
+ +  keycloak:openid:Client cinema.cli creating (0s) 
+ +  keycloak:index:User user-bob.user creating (0s) 
+ +  keycloak:index:User user-gina.guest creating (0s) 
+ +  keycloak:index:User user-alice.admin creating (0s) 
+ +  keycloak:openid:Client cinema.swagger creating (0s) 
+ +  keycloak:index:User user-john.manager creating (0s) 
+ +  keycloak:openid:Client cinema.postman creating (0s) 
+ +  keycloak:index:Role role-user created (0.45s) 
+ +  keycloak:index:Role role-guest created (0.48s) 
+ +  keycloak:index:Role role-admin created (0.51s) 
+ +  keycloak:index:Role role-manager created (0.63s) 
+@ updating....
+ +  keycloak:openid:Client cinema.swagger created (1s) 
+ +  keycloak:openid:Client cinema.postman created (1s) 
+ +  keycloak:openid:Client cinema.cli created (1s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-catalog-api creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-payments-api creating (0s) 
+ +  keycloak:index:User user-bob.user created (1s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-booking-api creating (0s) 
+ +  keycloak:index:User user-john.manager created (1s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-payments-api creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-booking-api creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-catalog-api creating (0s) 
+ +  keycloak:openid:Client cinema.aggregator created (1s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-booking-api creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-catalog-api creating (0s) 
+ +  keycloak:index:User user-gina.guest created (1s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-payments-api creating (0s) 
+ +  keycloak:index:User user-alice.admin created (1s) 
+ +  keycloak:openid:Client payments-api created (1s) 
+ +  keycloak:openid:Client booking-api created (1s) 
+ +  keycloak:openid:Client catalog-api created (1s) 
+ +  keycloak:index:UserRoles user-bob.user-roles creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-catalog-api created (0.21s) 
+ +  keycloak:index:UserRoles user-john.manager-roles creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-payments-api created (0.23s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.swagger-aud-booking-api created (0.30s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.aggregator-aud-catalog-api creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.aggregator-aud-booking-api creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-payments-api created (0.31s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-booking-api created (0.35s) 
+ +  keycloak:index:UserRoles user-gina.guest-roles creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.postman-aud-catalog-api created (0.39s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-booking-api created (0.40s) 
+ +  keycloak:index:UserRoles user-alice.admin-roles creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-catalog-api created (0.43s) 
+ +  keycloak:index:Role payments-api-service-reader creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-refund creating (0s) 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-admin creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-read creating (0s) 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-user creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-process creating (0s) 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-guest creating (0s) 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-manager creating (0s) 
+ +  keycloak:index:Role booking-api-service-reader creating (0s) 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-admin creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-create creating (0s) 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-user creating (0s) 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-manager creating (0s) 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-guest creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-update creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-delete creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-read creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-approve creating (0s) 
+ +  keycloak:index:Role catalog-api-service-reader creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-read creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-update creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-create creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-delete creating (0s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-publish creating (0s) 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-guest creating (0s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.cli-aud-payments-api created (0.51s) 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-user creating (0s) 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-admin creating (0s) 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-manager creating (0s) 
+ +  keycloak:index:UserRoles user-bob.user-roles created (0.59s) 
+ +  keycloak:index:UserRoles user-john.manager-roles created (0.59s) 
+@ updating....
+ +  keycloak:openid:AudienceProtocolMapper cinema.aggregator-aud-catalog-api created (0.51s) 
+ +  keycloak:openid:AudienceProtocolMapper cinema.aggregator-aud-booking-api created (0.54s) 
+ +  keycloak:index:UserRoles user-gina.guest-roles created (0.57s) 
+ +  keycloak:index:UserRoles user-alice.admin-roles created (0.63s) 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-refund created (0.62s) 
+ +  keycloak:index:Role payments-api-service-reader created (0.62s) 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-read created (0.64s) 
+ +  keycloak:openid:ClientAuthorizationScope payments-api-scope-payments-process created (0.69s) 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-admin created (0.70s) 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-user created (0.69s) 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-guest created (0.73s) 
+ +  keycloak:openid:ClientRolePolicy payments-api-policy-manager created (0.75s) 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-admin created (0.79s) 
+ +  keycloak:index:Role booking-api-service-reader created (0.83s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-create created (0.82s) 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-user created (0.87s) 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-manager created (0.90s) 
+ +  keycloak:openid:ClientRolePolicy booking-api-policy-guest created (0.94s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-update created (0.96s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-delete created (0.99s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-read created (1s) 
+ +  keycloak:openid:ClientAuthorizationScope booking-api-scope-bookings-approve created (1s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-read created (1s) 
+ +  keycloak:index:Role catalog-api-service-reader created (1s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-update created (1s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-create created (1s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-delete created (1s) 
+ +  keycloak:openid:ClientAuthorizationScope catalog-api-scope-movies-publish created (1s) 
+@ updating....
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-guest created (1s) 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-user created (1s) 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-admin created (1s) 
+ +  keycloak:openid:ClientRolePolicy catalog-api-policy-manager created (1s) 
+ +  keycloak:openid:ClientAuthorizationResource payments-api-resource creating (0s) 
+ +  keycloak:openid:ClientAuthorizationResource booking-api-resource creating (0s) 
+ +  keycloak:index:Role role-service-reader creating (0s) 
+ +  keycloak:openid:ClientAuthorizationResource catalog-api-resource creating (0s) 
+@ updating....
+ +  keycloak:openid:ClientAuthorizationResource payments-api-resource created (0.78s) 
+ +  keycloak:openid:ClientAuthorizationResource booking-api-resource created (0.44s) 
+ +  keycloak:openid:ClientAuthorizationResource catalog-api-resource created (0.32s) 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-process creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-read creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-refund creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-approve creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-update creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-create creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-delete creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-read creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-delete creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-update creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-publish creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-read creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-create creating (0s) 
+ +  keycloak:index:Role role-service-reader created (0.50s) 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-read created (0.27s) 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-process created (0.28s) 
+ +  keycloak:openid:ClientAuthorizationPermission payments-api-permission-payments-refund created (0.31s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-approve created (0.35s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-create created (0.40s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-update created (0.41s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-delete created (0.44s) 
+ +  keycloak:openid:ClientAuthorizationPermission booking-api-permission-bookings-read created (0.47s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-delete created (0.46s) 
+ +  keycloak:openid:ClientServiceAccountRealmRole aggregator-service-reader creating (0s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-update created (0.52s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-publish created (0.56s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-create created (0.59s) 
+ +  keycloak:openid:ClientAuthorizationPermission catalog-api-permission-movies-read created (0.59s) 
+@ updating....
+ +  keycloak:openid:ClientServiceAccountRealmRole aggregator-service-reader created (0.37s) 
+ +  pulumi:pulumi:Stack cinema-keycloak-dev created (10s) 
+Outputs:
+    AdminConsoleUrl: "http://localhost:8080/admin/master/console/#/CinemaRealm"
+    ClientIds      : "cinema.postman, cinema.swagger, cinema.aggregator, cinema.cli"
+    ClientSecrets  : [secret]
+    RealmUrl       : "http://localhost:8080/realms/CinemaRealm"
+    ResourceServers: "booking-api, catalog-api, payments-api"
+    TokenEndpoint  : "http://localhost:8080/realms/CinemaRealm/protocol/openid-connect/token"
+    Users          : "alice.admin (admin), john.manager (manager), bob.user (user), gina.guest (guest)"
+
+Resources:
+    + 79 created
+
+Duration: 14s
+
+
+## pulumi stack output
+Current stack outputs (7):
+    OUTPUT           VALUE
+    AdminConsoleUrl  http://localhost:8080/admin/master/console/#/CinemaRealm
+    ClientIds        cinema.postman, cinema.swagger, cinema.aggregator, cinema.cli
+    ClientSecrets    [secret]
+    RealmUrl         http://localhost:8080/realms/CinemaRealm
+    ResourceServers  booking-api, catalog-api, payments-api
+    TokenEndpoint    http://localhost:8080/realms/CinemaRealm/protocol/openid-connect/token
+    Users            alice.admin (admin), john.manager (manager), bob.user (user), gina.guest (guest)

@@ -1,6 +1,7 @@
 using Booking.Bll.Dtos;
 using Booking.Bll.Services;
 using Microsoft.AspNetCore.Mvc;
+using Platform.ServiceDefaults.Security;
 
 namespace Booking.Api.Controllers;
 
@@ -11,12 +12,14 @@ namespace Booking.Api.Controllers;
 public sealed class SessionsController(ISessionService sessions) : ControllerBase
 {
     /// <summary>Майбутні сеанси (за потреби — лише одного фільму).</summary>
+    [RequirePermission(Permissions.Bookings.Read)]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<SessionDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<SessionDto>>> GetUpcoming([FromQuery] long? movieId, CancellationToken ct)
         => Ok(await sessions.GetUpcomingAsync(movieId, ct));
 
     /// <summary>Сеанс за Id.</summary>
+    [RequirePermission(Permissions.Bookings.Read)]
     [HttpGet("{id:long}")]
     [ProducesResponseType<SessionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -24,6 +27,7 @@ public sealed class SessionsController(ISessionService sessions) : ControllerBas
         => Ok(await sessions.GetAsync(id, ct));
 
     /// <summary>Схема залу: вільні й зайняті місця на сеансі.</summary>
+    [RequirePermission(Permissions.Bookings.Read)]
     [HttpGet("{id:long}/seats")]
     [ProducesResponseType<IReadOnlyList<SeatDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -31,6 +35,7 @@ public sealed class SessionsController(ISessionService sessions) : ControllerBas
         => Ok(await sessions.GetSeatMapAsync(id, ct));
 
     /// <summary>Запланувати сеанс.</summary>
+    [RequirePermission(Permissions.Bookings.Update)]
     [HttpPost]
     [ProducesResponseType<SessionDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -42,6 +47,7 @@ public sealed class SessionsController(ISessionService sessions) : ControllerBas
     }
 
     /// <summary>Змінити сеанс (якщо квитки вже продано — лише ціну).</summary>
+    [RequirePermission(Permissions.Bookings.Update)]
     [HttpPut("{id:long}")]
     [ProducesResponseType<SessionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -51,6 +57,7 @@ public sealed class SessionsController(ISessionService sessions) : ControllerBas
         => Ok(await sessions.UpdateAsync(id, input, ct));
 
     /// <summary>Видалити сеанс без бронювань.</summary>
+    [RequirePermission(Permissions.Bookings.Delete)]
     [HttpDelete("{id:long}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

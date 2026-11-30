@@ -2,6 +2,7 @@ using Catalog.Bll.Dtos;
 using Catalog.Bll.Services;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
+using Platform.ServiceDefaults.Security;
 
 namespace Catalog.Api.Controllers;
 
@@ -12,6 +13,7 @@ namespace Catalog.Api.Controllers;
 public sealed class PeopleController(IPersonService people) : ControllerBase
 {
     /// <summary>Список людей: пагінація, пошук за іменем, фільтр за роком народження, сортування.</summary>
+    [RequirePermission(Permissions.Movies.Read)]
     [HttpGet]
     [ProducesResponseType<PagedResult<PersonDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -27,6 +29,7 @@ public sealed class PeopleController(IPersonService people) : ControllerBase
     }
 
     /// <summary>Людина за Id.</summary>
+    [RequirePermission(Permissions.Movies.Read)]
     [HttpGet("{id:int}")]
     [ProducesResponseType<PersonDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -34,6 +37,7 @@ public sealed class PeopleController(IPersonService people) : ControllerBase
         Ok(await people.GetByIdAsync(id, ct));
 
     /// <summary>Додати людину.</summary>
+    [RequirePermission(Permissions.Movies.Update)]
     [HttpPost]
     [ProducesResponseType<PersonDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -48,6 +52,7 @@ public sealed class PeopleController(IPersonService people) : ControllerBase
     }
 
     /// <summary>Фільмографія (LINQ через проміжну сутність MovieCredit).</summary>
+    [RequirePermission(Permissions.Movies.Read)]
     [HttpGet("{id:int}/filmography")]
     [ProducesResponseType<IReadOnlyList<FilmographyItemDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -55,6 +60,7 @@ public sealed class PeopleController(IPersonService people) : ControllerBase
         Ok(await people.GetFilmographyAsync(id, ct));
 
     /// <summary>Актори головних ролей (позиція в титрах ≤ maxBillingOrder), за потреби — лише в жанрі.</summary>
+    [RequirePermission(Permissions.Movies.Read)]
     [HttpGet("leads")]
     [ProducesResponseType<IReadOnlyList<PersonDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

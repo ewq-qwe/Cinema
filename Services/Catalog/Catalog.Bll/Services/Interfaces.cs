@@ -12,6 +12,9 @@ public interface IMovieService
     Task<MovieDto> AddCreditAsync(int id, AddCreditDto input, CancellationToken ct = default);
     Task RemoveCreditAsync(int id, int personId, string role, CancellationToken ct = default);
     Task ArchiveAsync(int id, CancellationToken ct = default);
+
+    /// <summary>Лаб. 09: опублікувати фільм в афіші (permission movies:publish).</summary>
+    Task<MovieDto> PublishAsync(int id, CancellationToken ct = default);
 }
 
 public interface IGenreService

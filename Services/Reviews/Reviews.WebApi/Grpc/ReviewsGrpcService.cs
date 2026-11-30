@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Platform.ServiceDefaults.Security;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using MediatR;
@@ -16,6 +18,8 @@ namespace Reviews.WebApi.Grpc;
 /// gRPC-адаптер, як і REST-контролер: лише ISender (MediatR) + перетворення DTO ↔ повідомлення.
 /// ValidationException → INVALID_ARGUMENT, NotFoundException → NOT_FOUND, DomainException → FAILED_PRECONDITION.
 /// </summary>
+// Лаб. 09: внутрішні gRPC-виклики Aggregator — лише з токеном IdentityServer (Client Credentials) зі scope reviews.read
+[Authorize(Policy = OAuthScopes.ReviewsRead)]
 public sealed class ReviewsGrpcService(ISender mediator) : ReviewsService.ReviewsServiceBase
 {
     public const int DefaultLatestCount = 3;

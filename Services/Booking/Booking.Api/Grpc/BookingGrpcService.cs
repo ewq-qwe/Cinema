@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Platform.ServiceDefaults.Security;
 using Booking.Bll.Dtos;
 using Booking.Bll.Services;
 using Booking.Domain.Exceptions;
@@ -12,6 +14,8 @@ namespace Booking.Api.Grpc;
 /// gRPC-адаптер над BLL з Лаб. 02 (як і контролери): лише перетворення DTO ↔ повідомлення та винятків ↔ статусів.
 /// NotFound → NOT_FOUND, Validation → INVALID_ARGUMENT, конфлікт → FAILED_PRECONDITION.
 /// </summary>
+// Лаб. 09: внутрішні gRPC-виклики Aggregator — лише з токеном IdentityServer (Client Credentials) зі scope bookings.read
+[Authorize(Policy = OAuthScopes.BookingsRead)]
 public sealed class BookingGrpcService(IBookingService bookings, ISessionService sessions) : BookingServiceBase
 {
     public override Task<BookingReply> GetBooking(GetBookingRequest request, ServerCallContext context) =>

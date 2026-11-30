@@ -1,0 +1,9 @@
+# Стек dev (локальний Keycloak з Aspire). Пароль адміністратора НЕ зберігається тут:
+#   pulumi config set --secret keycloak:password <значення параметра keycloak-password з user-secrets AppHost>
+# або змінна середовища KEYCLOAK_PASSWORD (README, Лаб. 09).
+config:
+  cinema-keycloak:realm: CinemaRealm
+  # Тимчасові паролі тестових користувачів (UPDATE_PASSWORD при першому вході). Для автоматичної перевірки матриці
+  # (password grant у scripts) — false; для демонстрації вимоги методички — true.
+  cinema-keycloak:temporaryPasswords: "false"
+encryptionsalt: v1:RAxkcg8lpGU=:v1:hobyaDjpu7/wSdW2:UVGF8ommOdGiO5+rl6zVdtO1TGdRjQ==

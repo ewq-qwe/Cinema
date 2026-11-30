@@ -18,6 +18,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Platform.ServiceDefaults.Correlation;
 using Grpc.AspNetCore.HealthChecks;
+using Microsoft.AspNetCore.Authorization;
+using Platform.ServiceDefaults.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,6 +63,19 @@ builder.Services.AddSingleton<CatalogMetrics>();
 
 // ---------- Лаб. 06: gRPC-сервер (interceptor логування — зі ServiceDefaults) ----------
 builder.Services.AddDefaultGrpc(detailedErrors: builder.Environment.IsDevelopment());
+
+// ---------- Лаб. 09: аутентифікація — JWT від Auth Service, IdentityServer (audience catalog_api) і Keycloak (catalog-api) ----------
+builder.AddPlatformAuthentication(new PlatformAuthOptions(IdentityServerAudience: "catalog_api", KeycloakAudience: "catalog-api"));
+
+// ---------- Лаб. 09: permission-based авторизація (таблиця 3.3.2, products → movies) + scope-based політика для gRPC ----------
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in Permissions.Movies.All)
+        options.AddPolicy(permission, policy => policy.Requirements.Add(new PermissionRequirement(permission)));
+    options.AddPolicy(OAuthScopes.MoviesRead, policy => policy.Requirements.Add(new ScopeRequirement(OAuthScopes.MoviesRead)));
+});
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+builder.Services.AddSingleton<IAuthorizationHandler, ScopeAuthorizationHandler>();
 
 // ---------- Лаб. 08: публікація integration events через RabbitMQ (transactional outbox) ----------
 // IConnection (singleton) + health check від Aspire; ресурс "messaging" в AppHost. Вбудоване трасування клієнта вимкнено:
@@ -132,6 +147,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();   // Лаб. 09
+app.UseAuthorization();
 app.MapControllers();
 app.MapGrpcService<CatalogGrpcService>();   // HTTP/2 (endpoint "grpc" в AppHost)
 app.MapGrpcHealthChecksService();            // grpc.health.v1.Health/Check — його викликає Aggregator

@@ -9,6 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Лаб. 09: Keycloak (траєкторія Б — Aspire-інтеграція; пакет поки preview) -->
+    <PackageReference Include="Aspire.Hosting.Keycloak" Version="13.6.5-preview.1.26559.7" />
     <PackageReference Include="Aspire.Hosting.MongoDB" Version="13.6.5" />
     <!-- Лаб. 08: брокер повідомлень RabbitMQ (контейнер з Management UI) -->
     <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.6.5" />
@@ -24,6 +26,10 @@
     <ProjectReference Include="..\Services\Reviews\Reviews.WebApi\Reviews.WebApi.csproj" />
     <ProjectReference Include="..\Platform.Aggregator\Platform.Aggregator.csproj" />
     <ProjectReference Include="..\Platform.ApiGateway\Platform.ApiGateway.csproj" />
+    <!-- Лаб. 09: Auth Service (Identity + JWT), IdentityServer (OAuth 2.0), демо-сервіс платежів -->
+    <ProjectReference Include="..\Services\Auth\Auth.Api\Auth.Api.csproj" />
+    <ProjectReference Include="..\Services\Payments\Payments.Api\Payments.Api.csproj" />
+    <ProjectReference Include="..\Platform.IdentityServer\Platform.IdentityServer.csproj" />
   </ItemGroup>
 
 </Project>

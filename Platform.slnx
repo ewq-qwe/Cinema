@@ -1,5 +1,9 @@
 <Solution>
   <Folder Name="/Services/" />
+  <Folder Name="/Services/Auth/">
+    <Project Path="Services/Auth/Auth.Api/Auth.Api.csproj" />
+    <Project Path="Services/Auth/Auth.Tests/Auth.Tests.csproj" />
+  </Folder>
   <Folder Name="/Services/Booking/">
     <Project Path="Services/Booking/Booking.Api/Booking.Api.csproj" />
     <Project Path="Services/Booking/Booking.Bll/Booking.Bll.csproj" />
@@ -14,6 +18,9 @@
     <Project Path="Services/Catalog/Catalog.Domain/Catalog.Domain.csproj" />
     <Project Path="Services/Catalog/Catalog.Tests/Catalog.Tests.csproj" />
   </Folder>
+  <Folder Name="/Services/Payments/">
+    <Project Path="Services/Payments/Payments.Api/Payments.Api.csproj" />
+  </Folder>
   <Folder Name="/Services/Reviews/">
     <Project Path="Services/Reviews/Reviews.Application/Reviews.Application.csproj" />
     <Project Path="Services/Reviews/Reviews.Domain/Reviews.Domain.csproj" />
@@ -27,5 +34,6 @@
   <Project Path="Platform.AppHost/Platform.AppHost.csproj" />
   <Project Path="Platform.EventBus/Platform.EventBus.csproj" />
   <Project Path="Platform.EventBus.Tests/Platform.EventBus.Tests.csproj" />
+  <Project Path="Platform.IdentityServer/Platform.IdentityServer.csproj" />
   <Project Path="Platform.ServiceDefaults/Platform.ServiceDefaults.csproj" />
 </Solution>

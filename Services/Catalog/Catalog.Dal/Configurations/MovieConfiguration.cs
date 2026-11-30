@@ -21,6 +21,7 @@ public sealed class MovieConfiguration : IEntityTypeConfiguration<Movie>
         builder.Property(m => m.IsArchived).HasDefaultValue(false);
         builder.Property(m => m.CreatedAt).HasColumnType("datetime2(3)");
         builder.Property(m => m.UpdatedAt).HasColumnType("datetime2(3)");
+        builder.Property(m => m.PublishedAt).HasColumnType("datetime2(3)");   // Лаб. 09: дія publish (movies:publish)
         builder.Property(m => m.RowVersion).IsRowVersion();              // токен оптимістичної конкурентності
 
         // Індекси під запити каталогу

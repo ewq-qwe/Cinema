@@ -171,6 +171,21 @@ public sealed class MovieService(
         logger.LogInformation("Фільм {MovieId} «{Title}» перенесено в архів, статус {Status}", id, movie.Title, "Archived");
     }
 
+    /// <summary>Лаб. 09: опублікувати фільм в афіші. Ідемпотентно: повторна публікація нічого не змінює.</summary>
+    public async Task<MovieDto> PublishAsync(int id, CancellationToken ct = default)
+    {
+        using var activity = CatalogTelemetry.Source.StartActivity("movie.publish");
+        activity?.SetTag("movie.id", id);
+        var movie = await LoadAsync(id, ct);
+        if (movie.Publish())
+        {
+            await uow.SaveChangesAsync(ct);
+            await InvalidateAsync(id, "MoviePublished", ct);
+            logger.LogInformation("Фільм {MovieId} «{Title}» опубліковано в афіші", id, movie.Title);
+        }
+        return mapper.Map<MovieDto>(movie);
+    }
+
     /// <summary>Інвалідація після запису: картка фільму й усі сторінки списків (нова версія).</summary>
     private async Task InvalidateAsync(int id, string reason, CancellationToken ct)
     {

@@ -1,6 +1,7 @@
 using Catalog.Bll.Dtos;
 using Catalog.Bll.Services;
 using Microsoft.AspNetCore.Mvc;
+using Platform.ServiceDefaults.Security;
 
 namespace Catalog.Api.Controllers;
 
@@ -11,12 +12,14 @@ namespace Catalog.Api.Controllers;
 public sealed class GenresController(IGenreService genres) : ControllerBase
 {
     /// <summary>Усі жанри.</summary>
+    [RequirePermission(Permissions.Movies.Read)]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<GenreDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<GenreDto>>> GetAll(CancellationToken ct) =>
         Ok(await genres.GetAllAsync(ct));
 
     /// <summary>Жанр з його фільмами (explicit loading: два окремі запити).</summary>
+    [RequirePermission(Permissions.Movies.Read)]
     [HttpGet("{id:int}")]
     [ProducesResponseType<GenreWithMoviesDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -24,6 +27,7 @@ public sealed class GenresController(IGenreService genres) : ControllerBase
         Ok(await genres.GetWithMoviesAsync(id, ct));
 
     /// <summary>Додати жанр. Дубль назви → 409.</summary>
+    [RequirePermission(Permissions.Movies.Create)]
     [HttpPost]
     [ProducesResponseType<GenreDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -35,6 +39,7 @@ public sealed class GenresController(IGenreService genres) : ControllerBase
     }
 
     /// <summary>Видалити жанр без фільмів.</summary>
+    [RequirePermission(Permissions.Movies.Delete)]
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

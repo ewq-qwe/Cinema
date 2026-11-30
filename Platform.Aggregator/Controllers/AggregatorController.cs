@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Platform.Aggregator.Caching;
 using Platform.Aggregator.Clients;
@@ -14,6 +15,7 @@ namespace Platform.Aggregator.Controllers;
 [ApiController]
 [Route("api/aggregator")]
 [Produces("application/json")]
+[Authorize]   // Лаб. 09: лише автентифіковані користувачі; до сервісів агрегатор ходить уже з власним токеном Client Credentials
 public sealed class AggregatorController(
     [FromKeyedServices(Transports.Grpc)] IAggregationService grpc,
     [FromKeyedServices(Transports.Http)] IAggregationService http,

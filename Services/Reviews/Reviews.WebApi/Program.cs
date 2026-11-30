@@ -12,6 +12,8 @@ using Platform.EventBus;
 using Platform.EventBus.Events;
 using Platform.ServiceDefaults.Correlation;
 using Grpc.AspNetCore.HealthChecks;
+using Microsoft.AspNetCore.Authorization;
+using Platform.ServiceDefaults.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,6 +44,13 @@ builder.Services.Configure<GrpcHealthChecksOptions>(o => o.Services.Map("", r =>
 
 // ---------- Лаб. 07: бізнес-метрики (Meter "Reviews.WebApi") ----------
 builder.Services.AddSingleton<ReviewsMetrics>();
+
+// ---------- Лаб. 09: аутентифікація — JWT від Auth Service, IdentityServer (audience reviews_api) і Keycloak ----------
+// Для Відгуків у Keycloak немає окремого Resource Server (таблиця 6) — audience Keycloak не перевіряється, лише підпис і realm.
+builder.AddPlatformAuthentication(new PlatformAuthOptions(IdentityServerAudience: "reviews_api", KeycloakAudience: null));
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy(OAuthScopes.ReviewsRead, policy => policy.Requirements.Add(new ScopeRequirement(OAuthScopes.ReviewsRead))));
+builder.Services.AddSingleton<IAuthorizationHandler, ScopeAuthorizationHandler>();
 
 // ---------- Лаб. 08: споживання подій Каталогу (RabbitMQ) — movieTitle у відгуках і обговореннях ----------
 // IConnection (singleton) + health check від Aspire; вбудоване трасування клієнта вимкнено — контекст відновлюється вручну
@@ -95,6 +104,8 @@ if (!app.Environment.IsProduction())
     app.UseSwaggerUI();
 }
 
+app.UseAuthentication();   // Лаб. 09
+app.UseAuthorization();
 app.MapControllers();
 app.MapGrpcService<ReviewsGrpcService>();   // HTTP/2 (endpoint "grpc" в AppHost)
 app.MapGrpcHealthChecksService();            // grpc.health.v1.Health/Check — його викликає Aggregator

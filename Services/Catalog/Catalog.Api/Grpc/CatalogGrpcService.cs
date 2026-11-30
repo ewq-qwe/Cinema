@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Platform.ServiceDefaults.Security;
 using Catalog.Api.Metrics;
 using Catalog.Bll.Dtos;
 using Catalog.Bll.Services;
@@ -11,6 +13,8 @@ namespace Catalog.Api.Grpc;
 /// gRPC-адаптер над тим самим BLL, що й REST-контролери: бізнес-логіка й кеш (Лаб. 06) спільні для обох протоколів.
 /// Доменні винятки перетворюються на RpcException з точним кодом (NotFound / InvalidArgument), а не Internal.
 /// </summary>
+// Лаб. 09: внутрішні gRPC-виклики Aggregator — лише з токеном IdentityServer (Client Credentials) зі scope movies.read
+[Authorize(Policy = OAuthScopes.MoviesRead)]
 public sealed class CatalogGrpcService(IMovieService movies, IGenreService genres, CatalogMetrics metrics) : CatalogService.CatalogServiceBase
 {
     public const int MaxIdsPerRequest = 50;
